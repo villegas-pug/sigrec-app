@@ -1,0 +1,38 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:05.916
+06 · Servicios básicos y pagos
+Servicios básicos reúne el calendario de pagos y las fichas de suministro del centro elegido.
+
+00:00:05.916 --> 00:00:14.167
+06 · Servicios básicos y pagos
+El calendario separa pagado, pendiente, sin información y períodos por venir; el año se controla desde los filtros de cabecera.
+
+00:00:14.167 --> 00:00:23.505
+06 · Servicios básicos y pagos
+Registrar servicio solicita tipo, periodicidad, proveedor, teléfono y contacto, suministro o contrato, fechas y observaciones.
+
+00:00:23.505 --> 00:00:30.286
+06 · Servicios básicos y pagos
+El proveedor es obligatorio; los campos de inicio y renovación se dejan vacíos si no se conocen o no aplican.
+
+00:00:30.286 --> 00:00:37.228
+06 · Servicios básicos y pagos
+Actualizar la ficha corrige proveedor y contrato; interrupciones y restablecimientos registran fecha y detalle.
+
+00:00:37.228 --> 00:00:45.380
+06 · Servicios básicos y pagos
+Al corregir un período pagado revisa fecha, importe y sustento; para un pendiente puedes informar vencimiento, motivo y detalle.
+
+00:00:45.380 --> 00:00:50.098
+06 · Servicios básicos y pagos
+El historial conserva cuándo se interrumpió el servicio y cuándo fue restablecido.
+
+00:00:50.098 --> 00:00:57.892
+06 · Servicios básicos y pagos
+Mostrar inactivos permite consultar fichas anuladas; las acciones de menú sirven para corregirlas o reactivarlas cuando proceda.
+
+00:00:57.892 --> 00:01:03.735
+06 · Servicios básicos y pagos
+Registrar el servicio y sus pagos documenta la situación; no equivale a aprobar un gasto.
+

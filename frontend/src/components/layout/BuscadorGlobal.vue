@@ -43,6 +43,7 @@
           </q-item-section>
         </q-item>
       </q-list>
+      <q-card-section v-else-if="buscando" class="sg-muted">Buscando…</q-card-section>
       <q-card-section v-else-if="consulta" class="sg-muted">Sin resultados en el ámbito del perfil para «{{ consulta }}».</q-card-section>
       <q-card-section v-else class="sg-muted">Escriba al menos una palabra. Puede buscar por rótulo SIGREC (p. ej. AMA-COM-EXT01) o escanearlo.</q-card-section>
     </q-card>
@@ -59,10 +60,11 @@ import { useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
 import BotonDictado from 'components/common/BotonDictado.vue'
 import { usePerfil } from 'src/composables/usePerfil'
-import { buscar, indiceDeBusqueda } from 'src/services/busqueda'
-import { asegurarDatos, recargarPantalla } from 'src/services/cargaDatos'
+import { entradaDeResultado, entradasDeTiposBien } from 'src/services/busqueda'
+import { api } from 'src/services/api'
+import { asegurarDatos } from 'src/services/cargaDatos'
+import { db } from 'src/services/datos'
 import { MENU } from 'src/config/menu'
-import { anioServicios, hoy } from 'src/config/reglas'
 import { normalizar } from 'src/utils/interpretacionVoz'
 
 const EscanerRotulo = defineAsyncComponent(() => import('components/common/EscanerRotulo.vue'))
@@ -72,49 +74,83 @@ const emit = defineEmits(['update:modelValue'])
 
 const $q = useQuasar()
 const router = useRouter()
-const { carsEnAmbito, vehiculosEnAmbito, puedeAcceder, puedeHacer } = usePerfil()
+const { puedeAcceder, puedeHacer } = usePerfil()
 
 const ETIQUETAS = { centro: 'Centro', modulo: 'Módulo', ambiente: 'Ambiente', bien: 'Bien', vehiculo: 'Vehículo', servicio: 'Servicio', tipo: 'Tipo de bien', pantalla: 'Pantalla', accion: 'Acción' }
+const MIN_CARACTERES = 2
+const ESPERA_MS = 250
 
 const consulta = ref('')
 const activo = ref(0)
 const escaner = ref(false)
 const entrada = ref(null)
+const buscando = ref(false)
 
-// El índice se arma al abrir (los datos pueden haber cambiado); las pantallas del menú se buscan como «Ir a…».
-const indice = ref([])
+// Las pantallas del menú se buscan como «Ir a…».
 const pantallas = computed(() =>
   MENU.flatMap((e) => e.items ?? [e])
     .filter((e) => puedeAcceder(e.key))
     .map((e) => ({ clave: `ir-${e.key}`, tipo: 'pantalla', id: e.key, titulo: `Ir a ${e.label}`, detalle: '', icono: e.icon, destino: { name: e.key }, texto: normalizar(e.label) }))
 )
 
-// SPEC 041: el buscador pide sus colecciones al abrirse. SPEC 052: las pide completas, sin los filtros de cabecera;
-// al cerrarse, la pantalla vuelve a pedir sus datos filtrados (`recargarPantalla`). AppHeader lo monta con `v-if`:
-// al cerrarlo se desmonta sin llegar a emitir `hide`, por eso la recarga va en `onBeforeUnmount`.
-onBeforeUnmount(() => { recargarPantalla() })
+// SPEC 058: la búsqueda la resuelve el servidor (`/busqueda?q=`) con la consulta escrita; no se descarga ninguna colección ni se
+// recarga la pantalla al cerrar. Solo se pide el catálogo de tipos de bien (en caché de sesión).
+const encontrados = ref([])
+let temporizador = null
+let turno = 0
+onBeforeUnmount(() => clearTimeout(temporizador))
+
+async function consultarServidor (texto) {
+  const miTurno = ++turno
+  buscando.value = true
+  try {
+    const { items } = await api(`/busqueda?${new URLSearchParams({ q: texto })}`)
+    // Una respuesta que llega tarde no pisa a una consulta más reciente.
+    if (miTurno === turno) encontrados.value = items.map(entradaDeResultado).filter((e) => e && puedeAcceder(e.destino.name))
+  } catch (error) {
+    if (miTurno === turno) {
+      encontrados.value = []
+      $q.notify({ type: 'negative', message: error.message || 'No se pudo completar la búsqueda.' })
+    }
+  } finally {
+    if (miTurno === turno) buscando.value = false
+  }
+}
+
+watch(consulta, (valor) => {
+  clearTimeout(temporizador)
+  const texto = (valor ?? '').trim()
+  if (texto.length < MIN_CARACTERES) {
+    turno++
+    buscando.value = false
+    encontrados.value = []
+    return
+  }
+  temporizador = setTimeout(() => consultarServidor(texto), ESPERA_MS)
+})
+
 async function alMostrar () {
   consulta.value = ''
   activo.value = 0
   try {
-    await asegurarDatos(['jerarquia', 'inventario', 'tiposBien', 'vehiculos', 'servicios'])
+    await asegurarDatos(['tiposBien'])
   } catch (error) {
     $q.notify({ type: 'negative', message: error.message || 'No se pudo preparar la búsqueda.' })
   }
-  indice.value = indiceDeBusqueda({ cars: carsEnAmbito.value, vehiculos: vehiculosEnAmbito.value, fechaCorte: hoy(), anioServicios: anioServicios() }).filter((e) => puedeAcceder(e.destino.name))
 }
 
 const resultados = computed(() => {
   const q = normalizar(consulta.value)
   const irA = q ? pantallas.value.filter((p) => q.split(' ').every((w) => p.texto.includes(w))).slice(0, 3) : []
-  const encontrados = buscar(indice.value, consulta.value)
+  const tipos = entradasDeTiposBien(db.tiposBien, consulta.value).filter((e) => puedeAcceder(e.destino.name))
+  const lista = [...encontrados.value, ...tipos]
   // Acciones de los 3 primeros resultados (solo las que el perfil puede hacer y a cuyo destino accede): «Registrar bien en…», «Informar pago de…».
-  const acciones = encontrados.slice(0, 3).flatMap((e) =>
+  const acciones = lista.slice(0, 3).flatMap((e) =>
     (e.acciones ?? [])
       .filter((a) => puedeHacer(a.permiso) && puedeAcceder(a.destino.name))
       .map((a) => ({ clave: `${e.clave}-${a.permiso}`, tipo: 'accion', id: e.id, titulo: a.label, detalle: '', icono: a.icono, destino: a.destino }))
   )
-  return [...encontrados, ...acciones, ...irA].map((r) => ({ ...r, etiquetaTipo: ETIQUETAS[r.tipo] }))
+  return [...lista, ...acciones, ...irA].map((r) => ({ ...r, etiquetaTipo: ETIQUETAS[r.tipo] }))
 })
 watch(resultados, () => { activo.value = 0 })
 
@@ -130,10 +166,16 @@ function elegir (r) {
 }
 
 // Un rótulo exacto abre la ficha; si no, se deja como búsqueda para elegir.
-function alEscanear (rotulo) {
-  const exacto = indice.value.find((e) => e.id.toUpperCase() === rotulo)
-  if (exacto) {
-    elegir(exacto)
+async function alEscanear (rotulo) {
+  try {
+    const { items } = await api(`/busqueda?${new URLSearchParams({ q: rotulo })}`)
+    const exacto = items.map(entradaDeResultado).find((e) => e && e.id.toUpperCase() === rotulo && puedeAcceder(e.destino.name))
+    if (exacto) {
+      elegir(exacto)
+      return
+    }
+  } catch (error) {
+    $q.notify({ type: 'negative', message: error.message || 'No se pudo completar la búsqueda.' })
     return
   }
   consulta.value = rotulo

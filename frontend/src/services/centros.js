@@ -1,16 +1,41 @@
 // SPEC 033: accesos a los datos de centros que tienen colección propia en el modelo ER.
 // Devuelven la misma forma y el mismo orden que cuando estaban anidados en su registro padre, para que la interfaz no cambie.
-import { db, ambientePorId } from './datos'
+import { computed } from 'vue'
+import { db, ambientePorId, vigente } from './datos'
 
 // ---------- Hechos y novedades (SGR_INCIDENTE) ----------
 
 const esNovedad = (evento) => evento.clase === 'novedad'
 
 // SPEC 034: las verificaciones de la carga inicial solo se consultan desde verificacionDe.
-export const eventosRegistrados = () => db.eventos.filter((e) => !esNovedad(e) && e.cargaInicial !== true)
+// SPEC 059: se calcula una vez y se invalida sola al cambiar `db.eventos`. Antes cada llamada recorría todos los eventos,
+// y se llamaba una vez por bien. Los consumidores solo filtran o buscan: no deben mutar la lista.
+const registrados = computed(() => db.eventos.filter((e) => !esNovedad(e) && e.cargaInicial !== true))
+export const eventosRegistrados = () => registrados.value
+
+// Reposición vigente por bien repuesto (la primera registrada).
+const reposicionPorBienAnterior = computed(() => {
+  const indice = new Map()
+  for (const e of registrados.value) {
+    if (e.tipo === 'reposicion' && vigente(e) && !indice.has(e.bienAnteriorId)) indice.set(e.bienAnteriorId, e)
+  }
+  return indice
+})
+export const reposicionVigenteDe = (bienId) => reposicionPorBienAnterior.value.get(bienId) ?? null
 
 // Novedades de un ambiente en orden de registro.
-export const novedadesDe = (ambienteId) => db.eventos.filter((e) => esNovedad(e) && e.ambienteId === ambienteId)
+// SPEC 059: índice por ambiente (antes un recorrido de todos los eventos por cada ambiente).
+const novedadesPorAmbiente = computed(() => {
+  const indice = new Map()
+  for (const e of db.eventos) {
+    if (!esNovedad(e)) continue
+    const lista = indice.get(e.ambienteId)
+    if (lista) lista.push(e)
+    else indice.set(e.ambienteId, [e])
+  }
+  return indice
+})
+export const novedadesDe = (ambienteId) => [...(novedadesPorAmbiente.value.get(ambienteId) ?? [])]
 
 export const novedadPorId = (id) => db.eventos.find((e) => esNovedad(e) && e.id === id) ?? null
 

@@ -1,6 +1,6 @@
 // SPEC 037: estado de lectura hidratado por REST. Los datos de demostración se importan en el backend.
 // Jerarquía: Centro › Módulo › Ambiente › Bien › Componente (SPEC 020).
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 
 export const db = reactive({
   cars: [],
@@ -24,17 +24,43 @@ export function restablecerDatos () {
   for (const lista of Object.values(db)) lista.splice(0)
 }
 
-const porId = (lista, id) => lista.find((item) => item.id === id) ?? null
+// SPEC 058: índices por clave que se recalculan solo cuando cambian los datos. Con miles de bienes, buscar con `find`/`filter`
+// sobre el proxy reactivo por cada fila de la pantalla congelaba el navegador (O(filas × registros)).
+const indicePorId = (coleccion) => computed(() => {
+  const indice = new Map()
+  for (const item of db[coleccion]) if (!indice.has(item.id)) indice.set(item.id, item)
+  return indice
+})
+const indices = Object.fromEntries(['cars', 'modulos', 'ambientes', 'bienes', 'tiposBien', 'vehiculos', 'servicios', 'itinerarios', 'mantenimientos'].map((c) => [c, indicePorId(c)]))
+const porId = (coleccion, id) => indices[coleccion].value.get(id) ?? null
 
-export const carPorId = (id) => porId(db.cars, id)
-export const moduloPorId = (id) => porId(db.modulos, id)
-export const ambientePorId = (id) => porId(db.ambientes, id)
-export const bienPorId = (id) => porId(db.bienes, id)
-export const tipoPorId = (id) => porId(db.tiposBien, id)
-export const vehiculoPorId = (id) => porId(db.vehiculos, id)
-export const servicioPorId = (id) => porId(db.servicios, id)
-export const itinerarioPorId = (id) => porId(db.itinerarios, id)
-export const mantenimientoPorId = (id) => porId(db.mantenimientos, id)
+export const carPorId = (id) => porId('cars', id)
+export const moduloPorId = (id) => porId('modulos', id)
+export const ambientePorId = (id) => porId('ambientes', id)
+export const bienPorId = (id) => porId('bienes', id)
+export const tipoPorId = (id) => porId('tiposBien', id)
+export const vehiculoPorId = (id) => porId('vehiculos', id)
+export const servicioPorId = (id) => porId('servicios', id)
+export const itinerarioPorId = (id) => porId('itinerarios', id)
+export const mantenimientoPorId = (id) => porId('mantenimientos', id)
+
+// Bienes por ambiente (en el orden de la colección) y primera baja vigente por bien.
+const bienesPorAmbiente = computed(() => {
+  const indice = new Map()
+  for (const bien of db.bienes) {
+    const lista = indice.get(bien.ambienteId)
+    if (lista) lista.push(bien)
+    else indice.set(bien.ambienteId, [bien])
+  }
+  return indice
+})
+const bajasPorBien = computed(() => {
+  const indice = new Map()
+  for (const evento of db.eventos) {
+    if (esHechoVigente(evento, 'baja') && !indice.has(evento.bienIds?.[0])) indice.set(evento.bienIds?.[0], evento)
+  }
+  return indice
+})
 
 // Baja lógica: un registro anulado lleva `anulacion` y deja de contar en los cálculos.
 export const vigente = (registro) => !registro.anulacion
@@ -44,8 +70,7 @@ export const vigentes = (lista) => lista.filter(vigente)
 const esHechoVigente = (evento, tipo) =>
   evento.clase !== 'novedad' && evento.tipo === tipo && vigente(evento)
 
-export const bajaDe = (bienId) =>
-  db.eventos.find((e) => esHechoVigente(e, 'baja') && e.bienIds?.[0] === bienId) ?? null
+export const bajaDe = (bienId) => bajasPorBien.value.get(bienId) ?? null
 
 export function situacionDe (bien) {
   if (!bien) return undefined
@@ -53,17 +78,32 @@ export function situacionDe (bien) {
   return bajaDe(bien.id) ? 'baja' : 'activo'
 }
 
+// SPEC 059: última verificación vigente por bien y bienes con un componente de baja por revisar. Antes se recorrían todos
+// los eventos por cada bien consultado.
+const verificacionesPorBien = computed(() => {
+  const indice = new Map()
+  for (const evento of db.eventos) {
+    if (!esHechoVigente(evento, 'verificacion')) continue
+    for (const id of new Set(evento.bienIds ?? [])) indice.set(id, evento)
+  }
+  return indice
+})
+const bienesConRevisionPendiente = computed(() => {
+  const ids = new Set()
+  for (const evento of db.eventos) {
+    if (!esHechoVigente(evento, 'baja')) continue
+    for (const c of evento.componentes ?? []) if (!c.resolucion) ids.add(c.bienId)
+  }
+  return ids
+})
+
 export function verificacionDe (bien) {
   if (!bien) return null
-  const evento = db.eventos.findLast((e) => esHechoVigente(e, 'verificacion') && e.bienIds?.includes(bien.id))
+  const evento = verificacionesPorBien.value.get(bien.id)
   return evento ? { fecha: evento.fecha, resultado: evento.resultado, nota: evento.detalle || null } : null
 }
 
-export const revisionPendienteDe = (bien) =>
-  !!bien && db.eventos.some((e) =>
-    esHechoVigente(e, 'baja') && (e.componentes ?? []).some((c) => c.bienId === bien.id && !c.resolucion)
-  )
-
+export const revisionPendienteDe = (bien) => !!bien && bienesConRevisionPendiente.value.has(bien.id)
 export const situacionDeRegistro = (registro) => registro?.tipoId ? situacionDe(registro) : undefined
 
 // SPEC 032: una novedad o incidencia está atendida cuando tiene su atención registrada (SGR_ATENCION); no se guarda otra marca.
@@ -79,7 +119,7 @@ export const ambientesDeCar = (carId, { inactivos = false } = {}) =>
   db.ambientes.filter((a) => a.carId === carId && (inactivos || vigente(a)))
 export const ambientesDeModulo = (moduloId, { inactivos = false } = {}) =>
   db.ambientes.filter((a) => a.moduloId === moduloId && (inactivos || vigente(a)))
-export const bienesDeAmbiente = (ambienteId) => db.bienes.filter((b) => b.ambienteId === ambienteId)
+export const bienesDeAmbiente = (ambienteId) => [...(bienesPorAmbiente.value.get(ambienteId) ?? [])]
 
 // Universo compartido de inventario: componentes activos incluidos, aun con principal de baja.
 export function bienesActivosDeCentros (carIds = null) {

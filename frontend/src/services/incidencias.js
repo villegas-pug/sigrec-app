@@ -60,12 +60,22 @@ export const ESTADOS = {
   sinAbierta: { clave: 'sin', tono: 'ne', label: 'Sin necesidad abierta' },
   anulado: { clave: 'anulado', tono: 'ne', label: 'Anulado' }
 }
+// SPEC 059: ids pendientes de cada lista de pendientes, calculados una vez (antes un `find` por bien y por fila).
+const idsPendientes = new WeakMap()
+function esPendiente (pendientes, bienId) {
+  let ids = idsPendientes.get(pendientes)
+  if (!ids) {
+    ids = new Set(pendientes.map((n) => n.id))
+    idsPendientes.set(pendientes, ids)
+  }
+  return ids.has(bienId)
+}
 export function estadoDeBien (ev, bienId, pendientes) {
   if (ev.anulacion) return ESTADOS.anulado
   if (ev.tipo === 'reposicion' || reposicionDe(bienId)) return ESTADOS.atendida
   if (!esIncidencia(ev) || !requiereReposicion(ev, bienId)) return ESTADOS.sin
   if (situacionDe(bienPorId(bienId)) === 'baja') return ESTADOS.pendiente
-  return pendientes.find((n) => n.id === bienId) ? ESTADOS.pendiente : ESTADOS.sinAbierta
+  return esPendiente(pendientes, bienId) ? ESTADOS.pendiente : ESTADOS.sinAbierta
 }
 
 // Resumen del hecho: pendiente si algún bien lo está; si no, atendida si alguno lo está.

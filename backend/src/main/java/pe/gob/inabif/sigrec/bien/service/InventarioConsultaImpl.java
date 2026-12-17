@@ -43,6 +43,11 @@ public class InventarioConsultaImpl implements InventarioConsulta {
 
     @Override
     public InventarioResponse consultar(FiltroConsulta filtro, Registro registro) {
+        return consultar(filtro, registro, true);
+    }
+
+    @Override
+    public InventarioResponse consultar(FiltroConsulta filtro, Registro registro, boolean incluirPrevios) {
         // SPEC 052: el periodo acota los hechos (Incidencias) o los bienes con su inventario previo (Necesidades,
         // Inventario); en ese caso llegan los hechos de esos bienes, que son su historia.
         if (filtro.porPeriodo() && registro == null) {
@@ -62,7 +67,7 @@ public class InventarioConsultaImpl implements InventarioConsulta {
         if (ids.isEmpty()) return new InventarioResponse(List.of(), List.of(), List.of());
         var activos = bienes.findByAmbienteModuloCentroCodigoInOrderById(ids).stream()
                 .filter(b -> periodoBienes.incluye(b.fechaRegistro())).map(bienesMapper::toResponse).toList();
-        var anteriores = previos.findByCentroCodigoInOrderById(ids).stream()
+        var anteriores = !incluirPrevios ? List.<pe.gob.inabif.sigrec.bien.dtos.InventarioPrevioResponse>of() : previos.findByCentroCodigoInOrderById(ids).stream()
                 .filter(p -> periodoBienes.incluye(p.fechaRegistro())).map(bienesMapper::toResponse).toList();
         var eventos = hechos(ids, periodoHechos);
         if (periodoBienes.porPeriodo()) {
@@ -90,24 +95,48 @@ public class InventarioConsultaImpl implements InventarioConsulta {
         var historia = historial.findByBienAmbienteModuloCentroCodigoInOrderById(ids);
         var hijos = historia.stream().filter(h -> h.getTrasladoPrincipal() != null && h.vigente())
                 .collect(Collectors.groupingBy(h -> h.getTrasladoPrincipal().id()));
-        historia.stream().filter(h -> h.getTrasladoPrincipal() == null)
+        // SPEC 059: el periodo se aplica antes de mapear y de pedir implicados/atenciones, no sobre el resultado.
+        historia.stream().filter(h -> h.getTrasladoPrincipal() == null && filtro.incluye(h.fechaRegistro()))
                 .forEach(h -> ordenados.add(new Vista(h, hechosMapper.toResponse(h, hijos.getOrDefault(h.id(), List.of())))));
-        for (var i : incidentes.findByCentroCodigoInOrderById(ids)) {
-            var afectados = vigentes(implicados.findByIncidenteIdOrderById(i.id()));
-            var atencion = atenciones.findByIncidenteIdOrderById(i.id()).stream().filter(Atencion::vigente).findFirst().orElse(null);
+        // SPEC 058: implicados y atenciones se piden por lote (una consulta por cada 1000 hechos), no una por hecho.
+        var listaIncidentes = incidentes.findByCentroCodigoInOrderById(ids).stream().filter(i -> filtro.incluye(i.fechaRegistro())).toList();
+        var idsIncidentes = listaIncidentes.stream().map(Incidente::id).toList();
+        var implicadosDeIncidente = porLotes(idsIncidentes, implicados::findByIncidenteIdInOrderById).stream()
+                .collect(Collectors.groupingBy(v -> v.getIncidente().id()));
+        var atencionesDeIncidente = porLotes(idsIncidentes, atenciones::findByIncidenteIdInOrderById).stream()
+                .collect(Collectors.groupingBy(a -> a.getIncidente().id()));
+        for (var i : listaIncidentes) {
+            var afectados = vigentes(implicadosDeIncidente.getOrDefault(i.id(), List.of()));
+            var atencion = atencionesDeIncidente.getOrDefault(i.id(), List.of()).stream().filter(Atencion::vigente).findFirst().orElse(null);
             ordenados.add(new Vista(i, hechosMapper.toResponse(i, afectados, atencion)));
         }
-        for (var b : bajas.findByBienAmbienteModuloCentroCodigoInOrderById(ids)) {
-            ordenados.add(new Vista(b, hechosMapper.toResponse(b, vigentes(implicados.findByBajaIdOrderById(b.id())))));
+        var listaBajas = bajas.findByBienAmbienteModuloCentroCodigoInOrderById(ids).stream().filter(b -> filtro.incluye(b.fechaRegistro())).toList();
+        var implicadosDeBaja = porLotes(listaBajas.stream().map(Baja::id).toList(), implicados::findByBajaIdInOrderById).stream()
+                .collect(Collectors.groupingBy(v -> v.getBaja().id()));
+        for (var b : listaBajas) {
+            ordenados.add(new Vista(b, hechosMapper.toResponse(b, vigentes(implicadosDeBaja.getOrDefault(b.id(), List.of())))));
         }
-        for (var r : reposiciones.findByBajaBienAmbienteModuloCentroCodigoInOrderById(ids)) {
-            ordenados.add(new Vista(r, hechosMapper.toResponse(r, vigentes(implicados.findByReposicionIdOrderById(r.id())))));
+        var listaReposiciones = reposiciones.findByBajaBienAmbienteModuloCentroCodigoInOrderById(ids).stream().filter(r -> filtro.incluye(r.fechaRegistro())).toList();
+        var implicadosDeReposicion = porLotes(listaReposiciones.stream().map(Reposicion::id).toList(), implicados::findByReposicionIdInOrderById).stream()
+                .collect(Collectors.groupingBy(v -> v.getReposicion().id()));
+        for (var r : listaReposiciones) {
+            ordenados.add(new Vista(r, hechosMapper.toResponse(r, vigentes(implicadosDeReposicion.getOrDefault(r.id(), List.of())))));
         }
         return ordenados.stream()
-                .filter(v -> filtro.incluye(v.hecho().fechaRegistro()))
                 .sorted(Comparator.comparing((Vista v) -> v.hecho().getOrdenImportacion(), Comparator.nullsLast(Integer::compareTo))
                         .thenComparing(v -> v.hecho().fechaRegistro()).thenComparing(v -> v.hecho().getCodigo()))
                 .map(Vista::dto).toList();
+    }
+
+    /** Oracle admite como máximo 1000 elementos en un IN: las consultas por lote se parten en bloques. */
+    private static final int LOTE = 900;
+
+    private static <T> List<T> porLotes(List<Long> ids, java.util.function.Function<Collection<Long>, List<T>> consulta) {
+        var resultado = new ArrayList<T>();
+        for (int desde = 0; desde < ids.size(); desde += LOTE) {
+            resultado.addAll(consulta.apply(ids.subList(desde, Math.min(desde + LOTE, ids.size()))));
+        }
+        return resultado;
     }
 
     private List<BienImplicado> vigentes(List<BienImplicado> filas) { return filas.stream().filter(BienImplicado::vigente).toList(); }

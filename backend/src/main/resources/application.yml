@@ -14,6 +14,9 @@ spring:
       hibernate:
         default_schema: ${SIGREC_DB_SCHEMA}
         hbm2ddl.halt_on_error: true
+        # SPEC 058: agrupa la carga de proxies LAZY y evita los viajes de 10 filas del driver Oracle.
+        default_batch_fetch_size: 100
+        jdbc.fetch_size: 500
   sql:
     init:
       mode: never
@@ -23,8 +26,16 @@ spring:
       # El límite por imagen conserva 5 MB. El sobre aporta la ficha y sus encabezados.
       max-request-size: 6MB
 sigrec:
+  inicio:
+    # SPEC 060. Segundos que se reutiliza el resumen de Inicio calculado (0 = sin instantánea). Cada escritura de la API la invalida.
+    cache-segundos: ${SIGREC_INICIO_CACHE_SEGUNDOS:30}
   security:
     # SPEC 039. false: el API no restringe por perfil ni ámbito (como educalle); la UI sí. Activar exige identidad verificada.
     autorizacion: ${SIGREC_AUTORIZACION:false}
 server:
   address: 127.0.0.1
+  # SPEC 058: el JSON de las listas grandes (bienes, hechos) se comprime.
+  compression:
+    enabled: true
+    mime-types: application/json
+    min-response-size: 2KB

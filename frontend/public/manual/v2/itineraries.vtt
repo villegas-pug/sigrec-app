@@ -1,0 +1,42 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:05.583
+08 · Itinerarios
+Itinerarios registra los recorridos previstos y permite compararlos con su ejecución real.
+
+00:00:05.583 --> 00:00:12.314
+08 · Itinerarios
+Selecciona el vehículo; la ficha muestra placa, chofer, combustible y rendimiento de referencia.
+
+00:00:12.314 --> 00:00:22.455
+08 · Itinerarios
+Registrar itinerario solicita fecha, propósito, destinos, horario y distancia prevista; la ruta puede ingresarse manualmente o definirse en el mapa.
+
+00:00:22.455 --> 00:00:29.273
+08 · Itinerarios
+En la ficha del recorrido, previsto y realizado permanecen separados para distinguir planificación y ejecución.
+
+00:00:29.273 --> 00:00:35.857
+08 · Itinerarios
+Abre un recorrido pendiente y pulsa Informar ejecución para agregar salida, llegada y distancia real.
+
+00:00:35.857 --> 00:00:42.700
+08 · Itinerarios
+Confirma los datos observados y guarda la ejecución; SIGREC actualiza los valores realizados del recorrido.
+
+00:00:42.700 --> 00:00:51.704
+08 · Itinerarios
+Cuando existe ruta geográfica, Ver mapa muestra sus puntos; el ingreso manual sigue disponible si el mapa o la ubicación no están habilitados.
+
+00:00:51.704 --> 00:00:58.732
+08 · Itinerarios
+El registro de combustible asociado se abre desde el itinerario y evita declarar el mismo consumo más de una vez.
+
+00:00:58.732 --> 00:01:06.489
+08 · Itinerarios
+La comparación estima litros a partir de distancia y rendimiento, y separa recorridos comparables de los que tienen datos incompletos.
+
+00:01:06.489 --> 00:01:14.160
+08 · Itinerarios
+El menú de cada recorrido permite consultar sus acciones; Mostrar inactivos conserva acceso a antecedentes anulados.
+

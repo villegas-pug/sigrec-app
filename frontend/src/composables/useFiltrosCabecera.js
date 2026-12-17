@@ -40,10 +40,12 @@ export const claveFiltros = () => `${estado.centro ?? ''}|${estado.anio}`
  * Con `registro: 'CENTRO'` (Gestión de centros) el periodo va a todos: el backend acota cada colección a los centros
  * registrados en el periodo, para que coincida con la jerarquía.
  */
-export function consultaGrupo (grupo, config) {
+// SPEC 060: `centro` explícito (carga de un centro bajo demanda) prevalece sobre el centro de la cabecera.
+export function consultaGrupo (grupo, config, centro = null) {
   if (!config) return ''
   const params = new URLSearchParams()
-  if (estado.centro) params.set('centro', estado.centro)
+  const codigo = centro ?? estado.centro
+  if (codigo) params.set('centro', codigo)
   const conPeriodo = grupo === config.principal || config.registro === 'CENTRO'
   if (conPeriodo && estado.anio !== TODOS) {
     params.set('anio', estado.anio)

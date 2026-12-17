@@ -56,10 +56,8 @@ final class ControlesCalculo {
         var inmueble = car == null ? null : car.inmueble();
         var requeridos = inmueble == null || inmueble.seguridad() == null ? null : inmueble.seguridad().extintoresRequeridos();
         if (requeridos == null) return null;
-        var ambientes = new HashSet<String>();
-        ctx.ambientesDeCar(carId).forEach(a -> ambientes.add(a.id()));
-        int activos = ctx.datos.inventario().bienes().stream()
-                .filter(b -> ambientes.contains(b.ambienteId()) && ReglasInicio.TIPO_EXTINTOR.equals(b.tipoId()) && ctx.activo(b))
+        int activos = ctx.bienesActivosDeCar(carId).stream()
+                .filter(b -> ReglasInicio.TIPO_EXTINTOR.equals(b.tipoId()))
                 .mapToInt(b -> b.cantidad() == null ? 1 : b.cantidad()).sum();
         return Math.max(0, requeridos - activos);
     }

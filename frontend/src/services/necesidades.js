@@ -1,4 +1,5 @@
 // Reglas de necesidades y presupuesto (RF-05, RF-06, RF-19, RF-20, RF-21).
+import { computed } from 'vue'
 import { db, bienPorId, tipoPorId, ubicacionDeBien, ubicacionDeAmbiente, vigente, estaAtendida, situacionDe } from './datos'
 import { eventosRegistrados, novedadesDe } from './centros'
 import { esIncidencia, requiereReposicion, unidadesAfectadas, ubicacionHecho } from './incidencias'
@@ -25,15 +26,25 @@ export function antecedentesFaltantes (bien) {
 }
 
 // Incidentes vigentes que reportan necesidad y ocurrieron hasta el año revisado (`anio` null = sin límite).
+// SPEC 059: índice bien → incidentes vigentes que reportan necesidad para él (en orden de registro). Antes se recorrían
+// todos los eventos por cada bien (O(bienes × eventos)).
+const incidentesPorBien = computed(() => {
+  const indice = new Map()
+  for (const e of eventosRegistrados()) {
+    if (!vigente(e) || !esIncidencia(e)) continue
+    for (const id of new Set(e.bienIds ?? [])) {
+      if (!requiereReposicion(e, id)) continue
+      const lista = indice.get(id)
+      if (lista) lista.push(e)
+      else indice.set(id, [e])
+    }
+  }
+  return indice
+})
+
 export function incidentesConNecesidad (bienId, anio = null) {
-  return eventosRegistrados().filter(
-    (e) =>
-      vigente(e) &&
-      esIncidencia(e) &&
-      requiereReposicion(e, bienId) &&
-      e.bienIds?.includes(bienId) &&
-      (anio == null || anioDe(e.fecha) <= anio)
-  )
+  const lista = incidentesPorBien.value.get(bienId) ?? []
+  return anio == null ? [...lista] : lista.filter((e) => anioDe(e.fecha) <= anio)
 }
 
 // Unidades afectadas por un incidente: solo cuenta `unidades` cuando el hecho informa un único bien.

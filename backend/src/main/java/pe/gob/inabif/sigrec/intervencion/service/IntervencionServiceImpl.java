@@ -34,7 +34,11 @@ public class IntervencionServiceImpl implements IntervencionService {
     @Transactional(readOnly = true)
     public List<IntervencionResponse> listar(FiltroConsulta filtro) {
         var grants = acceso.consultaCentros();
-        var filas = grants.stream().anyMatch(Acceso.Asignacion::global) ? intervenciones.findAllByOrderById()
+        // SPEC 058: con un centro (o centros) en el filtro, la consulta ya sale acotada del SQL.
+        var acotados = filtro.codigosAcotados();
+        if (acotados != null && acotados.isEmpty()) return List.of();
+        var filas = grants.stream().anyMatch(Acceso.Asignacion::global)
+                ? (acotados == null ? intervenciones.findAllByOrderById() : intervenciones.findByAmbienteModuloCentroCodigoInOrderById(acotados))
                 : intervenciones.findByAmbienteModuloCentroCodigoInOrderById(grants.stream().map(a -> a.centro().codigo()).distinct().toList());
         return filas.stream().filter(i -> filtro.admite(i.getAmbiente().modulo().centro().codigo(), i.fechaRegistro())).sorted(Comparator.comparing(Intervencion::getOrdenImportacion,
                 Comparator.nullsFirst(Comparator.naturalOrder())).thenComparing(Intervencion::id, Comparator.reverseOrder()))

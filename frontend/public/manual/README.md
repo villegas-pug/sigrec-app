@@ -1,18 +1,26 @@
 # Manual audiovisual de SIGREC
 
-Los capítulos de `v1/` se sirven con la aplicación. El catálogo generado `src/config/manual.js` contiene sus duraciones medidas, temas de búsqueda y enlaces. Cada MP4 incluye subtítulos para descarga; la pantalla web utiliza su archivo WebVTT en español.
+## Edición vigente
 
-## Actualización local
+El catálogo activo reproduce **10 videos independientes**, uno por cada pantalla actual del menú, incluido el Manual de usuario. Los archivos finales están en `v2/` como MP4 Full HD, subtítulos WebVTT y una portada por pantalla. El catálogo y las duraciones se generan desde los medios terminados.
 
-Ejecutar los comandos desde `frontend/`.
+La cobertura está en [`docs/manual-coverage.md`](../../docs/manual-coverage.md), la matriz de tiempos en [`docs/manual-demonstrations.md`](../../docs/manual-demonstrations.md) y las decisiones de alcance en [`SPEC 061`](../../docs/spec/061-manual-audiovisual-por-pantalla.md).
 
-1. Ajustar los guiones versionados de `scripts/manual/scenarios/` y actualizar la matriz de cobertura.
-2. Con una instancia de SIGREC ya iniciada, ejecutar `node scripts/manual-record.mjs`. La grabación utiliza datos ficticios en un navegador independiente.
-3. Ejecutar `./scripts/manual-publish-local.ps1` en PowerShell para preparar la voz, codificar y ensamblar los medios. El comando escribe los capítulos en `public/manual/v1/` y actualiza el catálogo de la SPA y el índice de demostraciones.
-4. Revisar visualmente los capítulos, subtítulos y contornos antes de subir cambios a GitHub.
+`v1/` conserva la edición anterior. El catálogo vigente apunta a `v2/`; los identificadores de capítulos previos se resuelven mediante alias hacia la pantalla actual correspondiente.
 
-La producción requiere Playwright CLI y FFmpeg/ffprobe. Los binarios de FFmpeg pueden estar en `SIGREC_MEDIA_BIN`, en la copia local de herramientas o en `PATH`. La narración usa la voz española Microsoft Sabina Desktop de Windows. No se inicia el servidor ni se ejecuta un build automáticamente. La grabación, el maestro y las herramientas locales se conservan en `frontend/artifacts/manual-usuario/`.
+## Fuente funcional
 
-Los archivos de video deben permanecer por debajo de 100 MiB. Una nueva grabación puede cambiar las duraciones: el catálogo y los subtítulos deben generarse junto con los MP4, no editarse manualmente. El usuario debe autorizar por separado commits, push y publicación externa.
+Los guiones y la matriz se contrastan con las rutas, el menú, las páginas y sus componentes actuales. La jerarquía demostrada es Centro → Módulo → Ambiente → Bien → Componente. Las operaciones se narran como las implementa la interfaz: por ejemplo, informar un pago documenta la situación del período y no ejecuta una transacción bancaria.
 
-La documentación del frontend incluye la [cobertura](../../docs/manual-coverage.md), el [índice de demostraciones](../../docs/manual-demonstrations.md) y la [revisión local](../../docs/manual-validation.md).
+La voz es neural en español latinoamericano (`es-PE-CamilaNeural`), ralentizada un 8 % para facilitar la comprensión. Los subtítulos muestran el número y el nombre de la pantalla junto a cada explicación. La aplicación presenta una sola pista de subtítulos y cada MP4 descargable incluye una pista seleccionable.
+
+## Proceso reproducible
+
+- `scripts/manual-v2/manual-narrate-v2.mjs [id...]` genera locución y tiempos SRT desde los guiones de pantalla.
+- `scripts/manual-v2/manual-mock-session-v2.mjs` prepara una sesión Playwright CLI con respuestas de API simuladas; las rutas no simuladas quedan bloqueadas.
+- `scripts/manual-v2/manual-record-v2.mjs [id...]` captura a 1920 × 1080 y sincroniza las acciones con el audio.
+- `scripts/manual-v2/manual-finalize-v2.mjs` ensambla MP4 H.264/AAC, agrega subtítulos WebVTT y revisa resolución, pistas y tamaño.
+
+Los guiones modifican únicamente los datos en memoria de la sesión simulada; no escriben en la API del entorno. Las grabaciones crudas, audios intermedios, registros y archivos temporales quedan en `frontend/artifacts/manual-usuario/`, excluidos de Git. Los medios finales de `public/manual/v2/` sí se versionan junto a SIGREC.
+
+La revisión no ejecutó builds, servidores ni suites de pruebas. El proceso usó la instancia ya disponible. No se creó un sitio aparte ni se publicó fuera del repositorio; los commits y el push siguen sujetos a autorización independiente.

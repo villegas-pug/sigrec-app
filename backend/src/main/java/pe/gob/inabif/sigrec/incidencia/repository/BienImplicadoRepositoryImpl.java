@@ -34,6 +34,21 @@ public class BienImplicadoRepositoryImpl implements BienImplicadoRepository {
     }
 
     @Override
+    public List<BienImplicado> findByIncidenteIdInOrderById(Collection<Long> ids) {
+        return jpaRepository.findByIncidenteIdInOrderById(ids);
+    }
+
+    @Override
+    public List<BienImplicado> findByBajaIdInOrderById(Collection<Long> ids) {
+        return jpaRepository.findByBajaIdInOrderById(ids);
+    }
+
+    @Override
+    public List<BienImplicado> findByReposicionIdInOrderById(Collection<Long> ids) {
+        return jpaRepository.findByReposicionIdInOrderById(ids);
+    }
+
+    @Override
     public BienImplicado save(BienImplicado vinculo) {
         return jpaRepository.save(vinculo);
     }

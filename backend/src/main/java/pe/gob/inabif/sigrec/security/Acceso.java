@@ -18,6 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -72,8 +74,19 @@ public class Acceso {
 
     /** Concesiones que evalúan los servicios: las reales, o una global total si el API no autoriza. */
     public List<Asignacion> concesiones() {
-        return autorizacion ? cuenta(actor()).asignaciones() : List.of(totalSinRestriccion());
+        // SPEC 058: una petición llama varias veces; las concesiones se calculan una sola vez por petición.
+        var peticion = RequestContextHolder.getRequestAttributes();
+        if (peticion != null) {
+            @SuppressWarnings("unchecked")
+            var guardadas = (List<Asignacion>) peticion.getAttribute(ATRIBUTO_CONCESIONES, RequestAttributes.SCOPE_REQUEST);
+            if (guardadas != null) return guardadas;
+        }
+        var calculadas = autorizacion ? cuenta(actor()).asignaciones() : List.of(totalSinRestriccion());
+        if (peticion != null) peticion.setAttribute(ATRIBUTO_CONCESIONES, calculadas, RequestAttributes.SCOPE_REQUEST);
+        return calculadas;
     }
+
+    private static final String ATRIBUTO_CONCESIONES = Acceso.class.getName() + ".concesiones";
 
     private Cuenta cuenta(Usuario usuario) {
         var grants = asignaciones.findByUsuarioIdOrderById(usuario.id()).stream()

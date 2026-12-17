@@ -1,5 +1,6 @@
 package pe.gob.inabif.sigrec.inicio.calculo;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -9,7 +10,8 @@ import java.util.Map;
  */
 record Hecho(String id, String tipo, String fecha, boolean novedad, boolean cargaInicial, boolean anulado,
              String ambienteId, String carId, List<String> bienIds, String origenTipo, boolean requiereEvaluacion,
-             boolean atendida, String bienAnteriorId, String titulo, Map<String, Evaluacion> evaluaciones) {
+             boolean atendida, String bienAnteriorId, String titulo, Map<String, Evaluacion> evaluaciones,
+             LocalDateTime fechaRegistro) {
 
     record Evaluacion(boolean requiereReposicion, Integer unidades) {}
 
@@ -30,7 +32,8 @@ record Hecho(String id, String tipo, String fecha, boolean novedad, boolean carg
                 texto(m.get("ambienteId")), texto(m.get("carId")),
                 m.get("bienIds") instanceof List<?> l ? l.stream().map(String::valueOf).toList() : List.of(),
                 texto(origen.get("tipo")), Boolean.TRUE.equals(m.get("requiereEvaluacion")), m.get("atencion") != null,
-                texto(m.get("bienAnteriorId")), texto(m.get("titulo")), evaluaciones);
+                texto(m.get("bienAnteriorId")), texto(m.get("titulo")), evaluaciones,
+                m.get("fechaRegistro") == null ? null : LocalDateTime.parse(String.valueOf(m.get("fechaRegistro"))));
     }
 
     private static String texto(Object valor) {

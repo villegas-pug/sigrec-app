@@ -29,7 +29,7 @@
             <span>La ficha abierta no coincide con los filtros del explorador.</span>
             <q-btn flat dense no-caps color="secondary" label="Mostrar en el árbol" @click="mostrarEnArbol" />
           </div>
-          <template v-if="nodo">
+          <template v-if="nodo && centroListo">
             <detalle-centro
               v-if="nodo.tipo === 'centro'"
               :key="seleccion"
@@ -85,6 +85,10 @@
               @volver="vista = 'arbol'"
             />
           </template>
+          <div v-else-if="nodo || !centroListo" class="q-pa-lg row items-center q-gutter-sm sg-muted" role="status">
+            <q-spinner color="primary" size="1.5em" aria-hidden="true" />
+            <span>Cargando los datos del centro…</span>
+          </div>
           <div v-else class="q-pa-lg sg-muted">Seleccione un centro, módulo, ambiente, bien o componente del árbol para ver su detalle y sus acciones.</div>
         </div>
       </div>
@@ -141,6 +145,8 @@ import { anularBien, cerrarRevision, dependenciasDeBien, desasociarBien, reactiv
 import { TIPOS_HECHO, origenIncidencia, ubicacionHecho } from 'src/services/incidencias'
 import { TODOS } from 'src/config/catalogos'
 import { parametro } from 'src/utils/navegacion'
+import { cargarCentro, centrosCargados, forzarCargaCompleta, modoPorCentro } from 'src/services/cargaDatos'
+import { claveFiltros } from 'src/composables/useFiltrosCabecera'
 
 const $q = useQuasar()
 const route = useRoute()
@@ -251,9 +257,10 @@ const recorrido = useRecorridoInterno('centros')
 const anteriorInterno = recorrido.anterior
 
 // ---------- Árbol ----------
+// SPEC 060: con la carga por centro, solo los centros ya pedidos muestran sus bienes en el árbol.
 const arbol = computed(() => arbolDeCentros(
   carsDelAmbito(inactivos.value).map((c) => c.id),
-  { situacion: situacion.value, inactivos: inactivos.value }
+  { situacion: situacion.value, inactivos: inactivos.value, cargados: modoPorCentro.value ? centrosCargados : null }
 ))
 
 // SPEC 054: al entrar solo los enlaces directos y selecciones restauradas abren su ruta.
@@ -297,6 +304,31 @@ const nodo = computed(() => {
   const carId = n.tipo === 'centro' ? n.registro.id : n.tipo === 'modulo' || n.tipo === 'ambiente' ? n.registro.carId : ubicacionDeBien(n.registro).car.id
   return enAmbitoCar(carId) ? n : null
 })
+
+// ---------- Carga por centro (SPEC 060) ----------
+// Centro de lo elegido; un bien o componente solo se ubica si su centro ya está cargado.
+const carIdDeSeleccion = computed(() => {
+  const id = seleccion.value
+  if (!id) return null
+  if (id.startsWith('car:')) return id.slice(4)
+  if (id.startsWith('mod:')) return moduloPorId(id.slice(4))?.carId ?? null
+  if (id.startsWith('amb:')) return ambientePorId(id.slice(4))?.carId ?? null
+  const b = bienPorId(id)
+  return b ? ubicacionDeBien(b).car.id : null
+})
+const centroListo = computed(() => !modoPorCentro.value || (!!carIdDeSeleccion.value && centrosCargados.has(carIdDeSeleccion.value)))
+function pedirCentro (carId) {
+  if (!modoPorCentro.value || !carId) return
+  cargarCentro(carId).catch((error) => {
+    if (error.status !== 401) $q.notify({ type: 'negative', message: error.message || 'No se pudieron cargar los datos del centro.' })
+  })
+}
+// El centro elegido se pide al elegirlo; los filtros de cabecera (año) vuelven a pedirlo.
+watch(() => [modoPorCentro.value, carIdDeSeleccion.value, claveFiltros()], () => pedirCentro(carIdDeSeleccion.value), { immediate: true })
+// Un centro expandido en el árbol sin elegirlo también se pide.
+watch(expandidos, (ids) => ids.filter((id) => id.startsWith('car:')).forEach((id) => pedirCentro(id.slice(4))))
+// Una selección que no se puede ubicar por centro (p. ej. un bien restaurado con «Atrás»): se carga todo, como antes.
+if (modoPorCentro.value && seleccion.value && !/^(car|mod|amb):/.test(seleccion.value) && !bienPorId(seleccion.value)) forzarCargaCompleta()
 
 const arbolRef = ref(null)
 const fueraDelFiltro = computed(() => !!nodo.value && rutaHasta(arbol.value, seleccion.value) === null)

@@ -7,106 +7,75 @@ export const MANUAL_CHAPTERS = [
       "inicio"
     ],
     "topics": [
-      "menú",
-      "buscar",
-      "avisos",
+      "inicio",
       "indicadores",
+      "avisos",
+      "filtros",
+      "buscador",
       "ayuda",
-      "manual"
+      "menú",
+      "navegación"
     ],
-    "duration": 83.941333,
-    "video": "manual/v1/start.mp4",
-    "subtitles": "manual/v1/start.vtt",
-    "poster": "manual/v1/start.jpg"
+    "duration": 66.6,
+    "video": "manual/v2/start.mp4",
+    "subtitles": "manual/v2/start.vtt",
+    "poster": "manual/v2/start.jpg"
   },
   {
     "id": "centers",
-    "title": "Centros, módulos y ambientes",
+    "title": "Gestión de centros",
     "routes": [
       "centros"
     ],
     "topics": [
-      "registrar",
-      "agregar",
-      "crear",
-      "actualizar",
-      "editar",
-      "consultar",
       "centro",
       "módulo",
       "ambiente",
-      "infraestructura",
-      "jerarquía"
-    ],
-    "duration": 103.701333,
-    "video": "manual/v1/centers.mp4",
-    "subtitles": "manual/v1/centers.vtt",
-    "poster": "manual/v1/centers.jpg"
-  },
-  {
-    "id": "assets",
-    "title": "Bienes y componentes",
-    "routes": [
-      "centros"
-    ],
-    "topics": [
-      "registrar",
-      "agregar",
-      "crear",
-      "actualizar",
-      "editar",
-      "consultar",
       "bien",
       "componente",
-      "verificar",
+      "inmueble",
+      "ficha",
+      "inventario",
+      "registrar",
+      "editar",
+      "anular",
+      "reactivar",
       "trasladar",
       "asociar",
-      "inventario",
-      "previo"
+      "verificar",
+      "incidencia",
+      "fotografía",
+      "infraestructura",
+      "mantenimiento"
     ],
-    "duration": 173.061333,
-    "video": "manual/v1/assets.mp4",
-    "subtitles": "manual/v1/assets.vtt",
-    "poster": "manual/v1/assets.jpg"
+    "duration": 111.88,
+    "video": "manual/v2/centers.mp4",
+    "subtitles": "manual/v2/centers.vtt",
+    "poster": "manual/v2/centers.jpg"
   },
   {
     "id": "incidents",
-    "title": "Incidentes, bajas y reposiciones",
+    "title": "Incidencias, bajas y reposiciones",
     "routes": [
       "incidencias"
     ],
     "topics": [
-      "incidente",
+      "incidencias",
+      "hechos",
       "daño",
+      "robo",
+      "incendio",
       "baja",
-      "reponer",
-      "afectados"
+      "reposición",
+      "verificación",
+      "paginación",
+      "buscar",
+      "filtrar"
     ],
-    "duration": 73.981333,
-    "video": "manual/v1/incidents.mp4",
-    "subtitles": "manual/v1/incidents.vtt",
-    "poster": "manual/v1/incidents.jpg"
-  },
-  {
-    "id": "infrastructure",
-    "title": "Fotografías e infraestructura",
-    "routes": [
-      "centros"
-    ],
-    "topics": [
-      "fotos",
-      "imagen",
-      "fumigación",
-      "extintor",
-      "recarga",
-      "mantenimiento",
-      "intervención",
-      "novedad"
-    ],
-    "duration": 191.301333,
-    "video": "manual/v1/infrastructure.mp4",
-    "subtitles": "manual/v1/infrastructure.vtt",
-    "poster": "manual/v1/infrastructure.jpg"
+    "duration": 60.2,
+    "video": "manual/v2/incidents.mp4",
+    "subtitles": "manual/v2/incidents.vtt",
+    "poster": "manual/v2/incidents.jpg"
   },
   {
     "id": "budget",
@@ -115,19 +84,21 @@ export const MANUAL_CHAPTERS = [
       "necesidades"
     ],
     "topics": [
-      "necesidad",
+      "necesidades",
       "presupuesto",
-      "precio",
+      "filtros",
+      "renovación",
+      "reposición",
+      "infraestructura",
+      "precios",
       "catálogo",
-      "tipo",
-      "valorar",
       "simulador",
       "exportar"
     ],
-    "duration": 113.341333,
-    "video": "manual/v1/budget.mp4",
-    "subtitles": "manual/v1/budget.vtt",
-    "poster": "manual/v1/budget.jpg"
+    "duration": 67.96,
+    "video": "manual/v2/budget.mp4",
+    "subtitles": "manual/v2/budget.vtt",
+    "poster": "manual/v2/budget.jpg"
   },
   {
     "id": "inventory",
@@ -137,17 +108,20 @@ export const MANUAL_CHAPTERS = [
     ],
     "topics": [
       "inventario",
+      "tipo de bien",
       "equipo",
+      "detalle",
       "condición",
-      "mal",
-      "estado",
+      "verificación",
+      "controles",
       "exportar",
-      "verificar"
+      "QR",
+      "bien malo"
     ],
-    "duration": 70.781333,
-    "video": "manual/v1/inventory.mp4",
-    "subtitles": "manual/v1/inventory.vtt",
-    "poster": "manual/v1/inventory.jpg"
+    "duration": 65.08,
+    "video": "manual/v2/inventory.mp4",
+    "subtitles": "manual/v2/inventory.vtt",
+    "poster": "manual/v2/inventory.jpg"
   },
   {
     "id": "services",
@@ -156,23 +130,22 @@ export const MANUAL_CHAPTERS = [
       "servicios"
     ],
     "topics": [
-      "registrar",
-      "informar",
-      "editar",
-      "actualizar",
-      "consultar",
-      "servicio",
-      "pagar",
+      "servicios",
+      "electricidad",
+      "agua",
       "pago",
+      "pagar",
       "período",
+      "proveedor",
+      "suministro",
       "interrupción",
       "restablecimiento",
-      "proveedor"
+      "anular"
     ],
-    "duration": 116.101333,
-    "video": "manual/v1/services.mp4",
-    "subtitles": "manual/v1/services.vtt",
-    "poster": "manual/v1/services.jpg"
+    "duration": 65.08,
+    "video": "manual/v2/services.mp4",
+    "subtitles": "manual/v2/services.vtt",
+    "poster": "manual/v2/services.jpg"
   },
   {
     "id": "vehicles",
@@ -184,14 +157,17 @@ export const MANUAL_CHAPTERS = [
       "vehículo",
       "placa",
       "chofer",
+      "combustible",
       "rendimiento",
+      "estado operativo",
       "mantenimiento",
-      "operativo"
+      "anular",
+      "itinerario"
     ],
-    "duration": 82.901333,
-    "video": "manual/v1/vehicles.mp4",
-    "subtitles": "manual/v1/vehicles.vtt",
-    "poster": "manual/v1/vehicles.jpg"
+    "duration": 65.08,
+    "video": "manual/v2/vehicles.mp4",
+    "subtitles": "manual/v2/vehicles.vtt",
+    "poster": "manual/v2/vehicles.jpg"
   },
   {
     "id": "itineraries",
@@ -202,16 +178,18 @@ export const MANUAL_CHAPTERS = [
     "topics": [
       "itinerario",
       "recorrido",
-      "ejecución",
+      "fecha",
+      "destinos",
       "mapa",
-      "ruta",
-      "puntos",
-      "distancia"
+      "ejecución",
+      "distancia",
+      "combustible",
+      "comparación"
     ],
-    "duration": 126.381333,
-    "video": "manual/v1/itineraries.mp4",
-    "subtitles": "manual/v1/itineraries.vtt",
-    "poster": "manual/v1/itineraries.jpg"
+    "duration": 75.56,
+    "video": "manual/v2/itineraries.mp4",
+    "subtitles": "manual/v2/itineraries.vtt",
+    "poster": "manual/v2/itineraries.jpg"
   },
   {
     "id": "fuel",
@@ -224,82 +202,42 @@ export const MANUAL_CHAPTERS = [
       "carga",
       "consumo",
       "litros",
-      "comparación"
-    ],
-    "duration": 49.701333,
-    "video": "manual/v1/fuel.mp4",
-    "subtitles": "manual/v1/fuel.vtt",
-    "poster": "manual/v1/fuel.jpg"
-  },
-  {
-    "id": "profiles",
-    "title": "Perfiles y verificación física",
-    "routes": [],
-    "topics": [
-      "perfil",
-      "permisos",
-      "jornada",
-      "chofer",
-      "recorrido",
-      "verificar",
-      "escanear",
-      "rótulo"
-    ],
-    "duration": 90.341333,
-    "video": "manual/v1/profiles.mp4",
-    "subtitles": "manual/v1/profiles.vtt",
-    "poster": "manual/v1/profiles.jpg"
-  },
-  {
-    "id": "common",
-    "title": "Acciones comunes y captura rápida",
-    "routes": [],
-    "topics": [
-      "anular",
-      "eliminar",
-      "borrar",
-      "reactivar",
-      "deshacer",
-      "cancelar",
-      "ayuda",
-      "búsqueda",
-      "registro",
-      "rápido",
-      "centro",
-      "módulo",
-      "ambiente",
-      "bien",
-      "componente",
-      "fotografía",
-      "novedad",
-      "intervención",
-      "mantenimiento",
-      "tipo",
-      "servicio",
-      "vehículo",
+      "sustento",
       "itinerario",
-      "combustible"
+      "comparación",
+      "anular"
     ],
-    "duration": 386.181333,
-    "video": "manual/v1/common.mp4",
-    "subtitles": "manual/v1/common.vtt",
-    "poster": "manual/v1/common.jpg"
+    "duration": 58.92,
+    "video": "manual/v2/fuel.mp4",
+    "subtitles": "manual/v2/fuel.vtt",
+    "poster": "manual/v2/fuel.jpg"
   },
   {
-    "id": "mobile",
-    "title": "Vista móvil y dictado",
+    "id": "manual",
+    "title": "Manual de usuario",
     "routes": [],
     "topics": [
-      "móvil",
-      "dictado",
-      "voz",
-      "micrófono",
-      "permisos",
-      "cámara"
+      "manual",
+      "capítulos",
+      "buscar",
+      "reproducir",
+      "subtítulos",
+      "enlace",
+      "descargar",
+      "ver todo",
+      "ayuda"
     ],
-    "duration": 51.661333,
-    "video": "manual/v1/mobile.mp4",
-    "subtitles": "manual/v1/mobile.vtt",
-    "poster": "manual/v1/mobile.jpg"
+    "duration": 63,
+    "video": "manual/v2/manual.mp4",
+    "subtitles": "manual/v2/manual.vtt",
+    "poster": "manual/v2/manual.jpg"
   }
 ]
+
+export const MANUAL_CHAPTER_ALIASES = Object.freeze({
+  "assets": "centers",
+  "infrastructure": "centers",
+  "profiles": "inventory",
+  "common": "centers",
+  "mobile": "manual"
+})

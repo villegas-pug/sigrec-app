@@ -60,10 +60,7 @@ final class NecesidadesCalculo {
 
     /** Incidentes vigentes que reportan necesidad para el bien y ocurrieron hasta el año revisado. */
     static List<Hecho> incidentesConNecesidad(Contexto ctx, String bienId, int anio) {
-        return ctx.eventosRegistrados().stream()
-                .filter(e -> e.vigente() && e.esIncidencia() && e.requiereReposicion(bienId)
-                        && e.bienIds().contains(bienId) && e.anio() <= anio)
-                .toList();
+        return ctx.incidentesConNecesidad(bienId).stream().filter(e -> e.anio() <= anio).toList();
     }
 
     private static List<Infraestructura> infraestructura(Contexto ctx, List<String> carIds) {

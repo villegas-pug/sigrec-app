@@ -1,0 +1,38 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:05.286
+09 · Combustible
+Combustible separa lo cargado al vehículo del consumo declarado para un recorrido.
+
+00:00:05.286 --> 00:00:12.240
+09 · Combustible
+Elige el vehículo y revisa las tarjetas de litros cargados, consumos informados y recorridos comparables.
+
+00:00:12.240 --> 00:00:19.342
+09 · Combustible
+Informar combustible solicita fecha, cantidad y sustento; una carga se registra directamente al vehículo.
+
+00:00:19.342 --> 00:00:25.914
+09 · Combustible
+Para declarar consumo, selecciona un itinerario ya ejecutado que todavía no tenga consumo informado.
+
+00:00:25.914 --> 00:00:32.460
+09 · Combustible
+Si no hay un recorrido elegible, SIGREC indica que primero debes informar su ejecución en Itinerarios.
+
+00:00:32.460 --> 00:00:37.882
+09 · Combustible
+Guarda el sustento junto con litros y fecha para mantener el antecedente de cada registro.
+
+00:00:37.882 --> 00:00:46.059
+09 · Combustible
+La comparación usa distancia, rendimiento de referencia y consumo declarado; un resultado no comparable conserva esa limitación.
+
+00:00:46.059 --> 00:00:51.630
+09 · Combustible
+El menú del registro permite actualizarlo, anularlo o reactivarlo según su estado.
+
+00:00:51.630 --> 00:00:57.546
+09 · Combustible
+La carga ingresada al tanque no equivale al consumo realizado y se presenta como dato distinto.
+

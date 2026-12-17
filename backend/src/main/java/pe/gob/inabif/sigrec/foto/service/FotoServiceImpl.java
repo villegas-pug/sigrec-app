@@ -45,7 +45,11 @@ public class FotoServiceImpl implements FotoService {
     @Transactional(readOnly = true)
     public List<FotoResponse> listar(FiltroConsulta filtro) {
         var grants = acceso.consultaCentros();
-        var filas = grants.stream().anyMatch(Acceso.Asignacion::global) ? fotos.findAllByOrderById()
+        // SPEC 058: con un centro (o centros) en el filtro, la consulta ya sale acotada del SQL.
+        var acotados = filtro.codigosAcotados();
+        if (acotados != null && acotados.isEmpty()) return List.of();
+        var filas = grants.stream().anyMatch(Acceso.Asignacion::global)
+                ? (acotados == null ? fotos.findAllByOrderById() : fotos.listarAmbito(acotados))
                 : fotos.listarAmbito(grants.stream().map(a -> a.centro().codigo()).distinct().toList());
         return filas.stream().filter(f -> filtro.admite(f.titular().codigo(), f.fechaRegistro()))
                 .map(responseMapper::toResponse).toList();

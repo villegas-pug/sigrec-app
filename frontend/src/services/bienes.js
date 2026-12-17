@@ -1,6 +1,6 @@
 // Consultas de bienes: árbol de ubicación, componentes y antecedentes (RF-01, RF-04, RF-08, RF-20).
 import { db, ambientePorId, bienPorId, carPorId, moduloPorId, modulosDeCar, ambientesDeModulo, bienesDeAmbiente, vigente, situacionDe } from './datos'
-import { eventosRegistrados } from './centros'
+import { eventosRegistrados, reposicionVigenteDe } from './centros'
 import { contarRecursos, textoConteoRecursos } from './jerarquiaRecursos'
 import { TIPOS_MANTENIMIENTO, condicionInmueble } from 'src/config/catalogos'
 import { fecha, plural } from 'src/utils/formato'
@@ -35,7 +35,11 @@ export const nodoAmbienteId = (ambienteId) => `amb:${ambienteId}`
 // Icono del módulo: las casas y los módulos de uso común se distinguen en todo el sistema.
 export const iconoModulo = (modulo) => (modulo.tipo === 'comun' ? 'groups' : 'cottage')
 
-function nodoAmbiente (ambiente, filtros) {
+// SPEC 060: `cargado=false` (centro aún no pedido) deja el ambiente sin bienes ni conteo, en lugar de mostrar «0 registros».
+function nodoAmbiente (ambiente, filtros, cargado = true) {
+  if (!cargado) {
+    return { id: nodoAmbienteId(ambiente.id), tipo: 'ambiente', label: ambiente.nombre, codigo: '', icono: 'meeting_room', ambiente, children: [] }
+  }
   const delAmbiente = bienesDeAmbiente(ambiente.id)
   const construir = (padreId, heredado = false) =>
     delAmbiente
@@ -59,10 +63,10 @@ function nodoAmbiente (ambiente, filtros) {
 }
 
 // Un nivel con coincidencia de texto muestra completos sus descendientes (respetando situación y ámbito).
-function nodoModulo (modulo, filtros, inactivos) {
+function nodoModulo (modulo, filtros, inactivos, cargado = true) {
   const propios = coincide(modulo, filtros.texto) ? { ...filtros, texto: '' } : filtros
   const children = ambientesDeModulo(modulo.id, { inactivos })
-    .map((ambiente) => nodoAmbiente(ambiente, propios))
+    .map((ambiente) => nodoAmbiente(ambiente, propios, cargado))
     .filter((nodo) => nodo.children.length || !propios.texto || coincide(nodo.ambiente, propios.texto))
   return {
     id: nodoModuloId(modulo.id),
@@ -80,14 +84,14 @@ function nodoModulo (modulo, filtros, inactivos) {
  * El inmueble no es un nivel: sus datos son parte de la ficha del centro.
  * Con búsqueda, conserva coincidencias de cualquier nivel y sus antecesores; los descendientes respetan situación y ámbito.
  */
-export function arbolDeCentros (carIds, { texto = '', situacion = 'activo', inactivos = false } = {}) {
+export function arbolDeCentros (carIds, { texto = '', situacion = 'activo', inactivos = false, cargados = null } = {}) {
   const filtros = { texto, situacion }
   return carIds
     .map((carId) => {
       const car = carPorId(carId)
       const propios = coincide(car, texto) ? { ...filtros, texto: '' } : filtros
       const children = modulosDeCar(carId, { inactivos })
-        .map((modulo) => nodoModulo(modulo, propios, inactivos))
+        .map((modulo) => nodoModulo(modulo, propios, inactivos, !cargados || cargados.has(carId)))
         .filter((nodo) => nodo.children.length || !propios.texto || coincide(nodo.modulo, propios.texto))
       return {
         id: nodoCentroId(carId),
@@ -181,8 +185,7 @@ export function antecedentesDeBien (bien) {
 export { bajaDe } from './datos'
 
 // Reposición vigente de un bien (null si no tiene).
-export const reposicionDe = (bienId) =>
-  eventosRegistrados().find((e) => vigente(e) && e.tipo === 'reposicion' && e.bienAnteriorId === bienId) ?? null
+export const reposicionDe = (bienId) => reposicionVigenteDe(bienId)
 
 const PASOS = {
   baja: { modo: 'baja', permiso: 'bien.baja', label: 'Dar de baja', icono: 'remove_circle', color: 'negative' },

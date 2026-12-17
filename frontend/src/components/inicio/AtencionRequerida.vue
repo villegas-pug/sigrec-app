@@ -108,7 +108,10 @@ const accionDe = (aviso) => (aviso.accion && puedeHacer(aviso.accion.permiso) ? 
 const dialogo = reactive({ tipo: null, abierto: false, datos: {}, servicio: null, celda: null })
 async function abrirAccion (accion) {
   // SPEC 041: Inicio no carga colecciones; el diálogo pide las que necesita antes de abrirse.
-  await asegurarDatos(accion.tipo === 'mantenimiento' ? ['jerarquia', 'inventario', 'tiposBien', 'vehiculos', 'mantenimientos'] : ['jerarquia', 'servicios'])
+  // SPEC 058: el aviso de mantenimiento solo necesita los datos de su centro (los demás grupos no se acotan).
+  const carId = accion.tipo === 'mantenimiento' ? accion.datos.carId : null
+  const consultaDe = (grupo) => (carId && grupo !== 'tiposBien' ? `?centro=${encodeURIComponent(carId)}` : '')
+  await asegurarDatos(accion.tipo === 'mantenimiento' ? ['jerarquia', 'inventario', 'tiposBien', 'vehiculos', 'mantenimientos'] : ['jerarquia', 'servicios'], consultaDe)
   const servicio = accion.datos.servicioId ? servicioPorId(accion.datos.servicioId) : null
   const celda = servicio && accion.tipo === 'periodo'
     ? celdasDelServicio(servicio, accion.datos.anio, hoy()).find((c) => c.numero === accion.datos.numero) ?? null

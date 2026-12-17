@@ -93,6 +93,8 @@ public interface IncidenciaResponseMapper {
         vista.put("bienIds", ids);
         vista.put("informadoPor", h.getAutorReferencia() == null ? h.autorRegistro() : h.getAutorReferencia());
         if (h.getOrdenImportacion() == null) vista.put("registradoEl", h.fechaRegistro().toLocalDate());
+        // SPEC 060: instante de registro (hora de Lima) para el filtro por periodo de la lista de hechos en servidor.
+        if (h.fechaRegistro() != null) vista.put("fechaRegistro", h.fechaRegistro().toString());
         if (h.actualizacion() != null) vista.put("modificado", h.actualizacion());
         if (h.anulacion() != null) vista.put("anulacion", h.anulacion());
         return vista;

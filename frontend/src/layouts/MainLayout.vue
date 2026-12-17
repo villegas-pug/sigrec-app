@@ -32,7 +32,7 @@
         <!-- SPEC 052: fuera del `:key`, para que la barra no se vuelva a montar al cambiar de pantalla. -->
         <div v-if="route.meta?.filtros" ref="zonaCabecera">
           <div id="sg-cabecera-pagina" class="sg-page sg-cabecera-pagina" />
-          <filtros-cabecera :recargando="recargando" />
+          <filtros-cabecera :recargando="recargando || cargandoCentro" />
         </div>
         <q-page v-if="cargandoDatos" class="flex flex-center">
           <q-spinner color="primary" size="3em" aria-label="Cargando datos" />
@@ -56,8 +56,8 @@ import FiltrosCabecera from 'components/layout/FiltrosCabecera.vue'
 import { INTRANET } from 'src/config/intranet'
 import { usePerfil } from 'src/composables/usePerfil'
 import { useSesionIntranet } from 'src/composables/useSesionIntranet'
-import { claveFiltros, consultaGrupo, fijarCentro } from 'src/composables/useFiltrosCabecera'
-import { alRecargarPantalla, asegurarDatos, faltanDatos } from 'src/services/cargaDatos'
+import { claveFiltros, consultaGrupo, fijarCentro, useFiltrosCabecera } from 'src/composables/useFiltrosCabecera'
+import { alRecargarPantalla, asegurarDatos, cargaCompletaForzada, cargandoCentro, entrarModoCentro, faltanDatos, marcarPantallaCargada, pantallaVigente, restablecerCargaCompleta, salirModoCentro } from 'src/services/cargaDatos'
 import { parametro } from 'src/utils/navegacion'
 
 const drawerAbierto = ref(false)
@@ -97,12 +97,22 @@ const permitido = computed(() => puedeAcceder(route.name))
 // SPEC 041: cada pantalla trae lo suyo antes de mostrarse (las pantallas leen ?bien=, ?vehiculo=… al crearse).
 const gruposDeRuta = () => ['catalogos', ...(route.meta?.datos ?? [])]
 
+// SPEC 060: con `meta.cargaPorCentro` la pantalla se monta con la jerarquía y la página pide los datos de cada centro al
+// elegirlo. Se carga todo (como antes) si hay un centro fijado en la cabecera (ya es una carga pequeña) o un enlace que lee
+// bienes u hechos al montarse (?bien=, ?hecho=…: su centro no se conoce sin datos). ?car=, ?modulo= y ?ambiente= sí aplican.
+const CLAVES_ENLACE_PROFUNDO = ['bien', 'novedad', 'hecho', 'mantenimiento', 'registrar', 'consulta', 'asociar']
+const { filtros: cabecera } = useFiltrosCabecera()
+const cargaPorCentro = () => !!route.meta?.cargaPorCentro && !cargaCompletaForzada() && !cabecera.centro && !CLAVES_ENLACE_PROFUNDO.some((k) => route.query[k] != null)
+
 // SPEC 052: un enlace profundo con ?car= fija el centro de los filtros de cabecera.
 function aplicarCentroDeEnlace () {
   const car = parametro(route.query.car)
   // `?car=todos` (enlaces que conservan «todos los centros») no cambia el filtro; solo se aceptan códigos de centro.
   if (route.meta?.filtros && /^[A-Z0-9]{1,55}$/.test(car ?? '')) fijarCentro(car)
 }
+
+// SPEC 058: la query de navegación (?ambiente=, ?bien=…) no cambia los datos; solo la ruta y los filtros.
+const clavePantallaActual = () => `${route.path}|${claveFiltros()}`
 
 // `progreso` es la marca que se enciende mientras dura la carga: `cargandoDatos` oculta la pantalla, `recargando` no.
 async function prepararDatos (progreso = cargandoDatos) {
@@ -112,10 +122,17 @@ async function prepararDatos (progreso = cargandoDatos) {
   const grupos = gruposDeRuta()
   if (!usuario.value || !permitido.value || !faltanDatos(grupos)) return
   const config = route.meta?.filtros
+  const porCentro = cargaPorCentro()
+  const criticos = porCentro ? ['catalogos', 'jerarquia', 'tiposBien:precios'] : grupos
+  if (porCentro) entrarModoCentro(config)
+  else if (route.meta?.cargaPorCentro) salirModoCentro()
   filtrosCargados = claveFiltros()
+  const clavePantalla = clavePantallaActual()
   progreso.value = true
   try {
-    await asegurarDatos(grupos, (grupo) => consultaGrupo(grupo, config))
+    await asegurarDatos(criticos, (grupo) => consultaGrupo(grupo, config))
+    // SPEC 058: solo se da por cargada si no cambió la pantalla ni los filtros durante la carga.
+    if (preparacion === preparacionActual && clavePantalla === clavePantallaActual()) marcarPantallaCargada(clavePantalla)
   } catch (error) {
     if (preparacion === preparacionActual) {
       console.error(error)
@@ -138,16 +155,23 @@ function recargarPantalla () {
 }
 alRecargarPantalla(recargarPantalla)
 
+let nombreAnterior = route.name
 // Síncrono: marca «cargando» antes de que la pantalla nueva se monte con datos incompletos.
 watch(() => route.fullPath, () => {
   preparacionActual++
   recargando.value = false
+  // SPEC 060: al cambiar de pantalla se abandona la carga por centro (la pantalla nueva la reactiva si la usa).
+  if (route.name !== nombreAnterior) {
+    nombreAnterior = route.name
+    salirModoCentro()
+    restablecerCargaCompleta()
+  }
   if (route.name === 'inicio') {
     cargandoDatos.value = false
     return
   }
   aplicarCentroDeEnlace()
-  if (!sesionResuelta.value || !usuario.value || !permitido.value || !faltanDatos(gruposDeRuta())) {
+  if (!sesionResuelta.value || !usuario.value || !permitido.value || !faltanDatos(gruposDeRuta()) || pantallaVigente(clavePantallaActual())) {
     cargandoDatos.value = false
     return
   }

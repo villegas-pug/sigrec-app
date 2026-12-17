@@ -45,10 +45,7 @@ final class SituacionCentros {
     private Fila fila(CentroResponse car) {
         var ambientes = ctx.ambientesDeCar(car.id());
         var modulos = ctx.modulosDeCar(car.id());
-        var idsAmbientes = new HashSet<String>();
-        ambientes.forEach(a -> idsAmbientes.add(a.id()));
-        var activos = ctx.datos.inventario().bienes().stream()
-                .filter(b -> ctx.activo(b) && idsAmbientes.contains(b.ambienteId())).toList();
+        var activos = ctx.bienesActivosDeCar(car.id());
 
         // Unidades por condición: bienes sin condición conocida cuentan como «sin dato». Los componentes cuentan como bienes.
         long malos = 0;
@@ -94,9 +91,8 @@ final class SituacionCentros {
 
     /** Filas de elementos evaluados de un centro, un módulo o un ambiente (arco exclusivo). */
     private List<ElementoResponse> filasDeElementos(String carId, String moduloId, String ambienteId) {
-        return ctx.datos.jerarquia().elementos().stream().filter(e ->
-                carId != null ? Objects.equals(e.carId(), carId)
-                        : moduloId != null ? Objects.equals(e.moduloId(), moduloId) : Objects.equals(e.ambienteId(), ambienteId)).toList();
+        // SPEC 058: búsqueda por índice del contexto, en lugar de recorrer todos los elementos.
+        return ctx.elementosDe(carId, moduloId, ambienteId);
     }
 
     /** Cuenta los elementos propios evaluados en condición mala o inservible. */

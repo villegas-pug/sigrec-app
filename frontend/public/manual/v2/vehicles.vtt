@@ -1,0 +1,38 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:05.965
+07 · Vehículos
+Vehículos organiza las unidades por centro y muestra su estado operativo y datos de referencia.
+
+00:00:05.965 --> 00:00:13.500
+07 · Vehículos
+Filtra por estado y muestra placa, chofer relacionado, combustible, rendimiento, itinerarios y acciones.
+
+00:00:13.500 --> 00:00:21.763
+07 · Vehículos
+Registrar vehículo requiere centro, tipo, placa y combustible; chofer, rendimiento y estado se informan cuando se conocen.
+
+00:00:21.763 --> 00:00:29.508
+07 · Vehículos
+La ficha incluye conductor relacionado, estado y rendimiento de referencia; este valor es orientativo, no una norma.
+
+00:00:29.508 --> 00:00:35.400
+07 · Vehículos
+El menú de acciones permite actualizar la ficha, registrar mantenimiento y gestionar su estado.
+
+00:00:35.400 --> 00:00:43.651
+07 · Vehículos
+El mantenimiento registra fecha, próxima revisión, detalle e importe; también permite indicar si el vehículo queda operativo.
+
+00:00:43.651 --> 00:00:50.481
+07 · Vehículos
+Actualizar vehículo abre su ficha; los accesos a Itinerarios y Combustible conservan la unidad seleccionada.
+
+00:00:50.481 --> 00:00:57.719
+07 · Vehículos
+Mostrar inactivos permite revisar antecedentes; anular conserva el registro y reactivar valida dependencias.
+
+00:00:57.719 --> 00:01:03.698
+07 · Vehículos
+Los datos faltantes permanecen como no informados y no se reemplazan con estimaciones inventadas.
+

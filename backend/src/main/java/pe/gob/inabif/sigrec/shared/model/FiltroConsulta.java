@@ -31,6 +31,16 @@ public record FiltroConsulta(String centro, Integer anio, Integer mes, Set<Strin
 
     public boolean porPeriodo() { return anio != null; }
 
+    /**
+     * SPEC 058. Códigos de centro a los que el filtro limita la consulta, para llevarlos al SQL en lugar de leer todos
+     * los registros; {@code null} si no limita ninguno. Un resultado vacío significa que ningún centro cumple el filtro.
+     * Equivale a {@link #deCentro}: el filtro en memoria se mantiene como comprobación final.
+     */
+    public Set<String> codigosAcotados() {
+        if (centro == null) return centros;
+        return centros == null || centros.contains(centro) ? Set.of(centro) : Set.of();
+    }
+
     /** Inicio del periodo, incluido; {@code null} sin filtro de año. */
     public LocalDateTime desde() {
         return anio == null ? null : LocalDate.of(anio, mes == null ? 1 : mes, 1).atStartOfDay();

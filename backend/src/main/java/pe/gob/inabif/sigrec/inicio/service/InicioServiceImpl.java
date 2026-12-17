@@ -34,7 +34,7 @@ public class InicioServiceImpl implements InicioService {
     public InicioDatosResponse consultar() {
         return new InicioDatosResponse(
                 jerarquia.consultar(),
-                inventario.consultar(),
+                inventario.consultarSinPrevios(),
                 tiposBien.listar(),
                 precios.listar(),
                 servicios.listar(),

@@ -12,4 +12,8 @@ public interface BienImplicadoJpaRepository extends JpaRepository<BienImplicado,
     List<BienImplicado> findByBajaIdOrderById(Long id);
     List<BienImplicado> findByReposicionIdOrderById(Long id);
     List<BienImplicado> findByBienIdOrderById(Long id);
+    // SPEC 058: consultas por lote para evitar una consulta por hecho.
+    List<BienImplicado> findByIncidenteIdInOrderById(Collection<Long> ids);
+    List<BienImplicado> findByBajaIdInOrderById(Collection<Long> ids);
+    List<BienImplicado> findByReposicionIdInOrderById(Collection<Long> ids);
 }

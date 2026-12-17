@@ -45,7 +45,11 @@ public class ServicioServiceImpl implements ServicioService {
     @Transactional(readOnly = true)
     public List<ServicioResponse> listar(FiltroConsulta filtro) {
         var grants = acceso.consultaCentros(RUTA);
-        var filas = grants.stream().anyMatch(Acceso.Asignacion::global) ? servicios.findAllByOrderById()
+        // SPEC 058: con un centro (o centros) en el filtro, la consulta ya sale acotada del SQL.
+        var acotados = filtro.codigosAcotados();
+        if (acotados != null && acotados.isEmpty()) return List.of();
+        var filas = grants.stream().anyMatch(Acceso.Asignacion::global)
+                ? (acotados == null ? servicios.findAllByOrderById() : servicios.findByCentroCodigoInOrderById(acotados))
                 : servicios.findByCentroCodigoInOrderById(grants.stream().map(a -> a.centro().codigo()).distinct().toList());
         return filas.stream().filter(s -> filtro.admite(s.getCentro().codigo(), s.fechaRegistro()))
                 .map(this::responder).toList();

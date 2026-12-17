@@ -1,0 +1,38 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:06.707
+03 · Incidencias, bajas y reposiciones
+Esta pantalla consulta incidentes, bajas, reposiciones y otros hechos registrados en SIGREC.
+
+00:00:06.707 --> 00:00:14.649
+03 · Incidencias, bajas y reposiciones
+Usa los filtros de ambiente, recurso, tipo de hecho y estado de necesidad; el ambiente requiere un centro seleccionado.
+
+00:00:14.649 --> 00:00:20.466
+03 · Incidencias, bajas y reposiciones
+La búsqueda encuentra un bien por nombre, rótulo o ubicación y conserva los demás filtros.
+
+00:00:20.466 --> 00:00:26.852
+03 · Incidencias, bajas y reposiciones
+Limpiar filtros restablece la consulta; Mostrar inactivos agrega los hechos anulados al resultado.
+
+00:00:26.852 --> 00:00:32.374
+03 · Incidencias, bajas y reposiciones
+La lista llega ordenada desde el servidor y se divide en páginas de hasta cincuenta hechos.
+
+00:00:32.374 --> 00:00:40.081
+03 · Incidencias, bajas y reposiciones
+Vuelve a la primera página y abre un hecho para revisar fecha, ubicación, recursos afectados, necesidad e historial.
+
+00:00:40.081 --> 00:00:46.590
+03 · Incidencias, bajas y reposiciones
+La ficha relacionada se abre desde Gestión de centros; Volver conserva el hecho y la pantalla de origen.
+
+00:00:46.590 --> 00:00:53.483
+03 · Incidencias, bajas y reposiciones
+Para registrar o corregir un incidente, usa la acción de la ficha del centro, ambiente o bien correspondiente.
+
+00:00:53.483 --> 00:00:58.843
+03 · Incidencias, bajas y reposiciones
+Reactivar o anular deja trazabilidad y valida primero las dependencias del registro.
+

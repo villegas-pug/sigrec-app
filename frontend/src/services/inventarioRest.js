@@ -9,7 +9,15 @@ export function recordarConsultaInventario (consulta) {
   consultaVigente = consulta
 }
 
+// SPEC 060: con la carga por centro (Gestión de centros), tras guardar solo se recarga el centro activo.
+let recargaDeCentro = null
+
+export function registrarRecargaDeCentro (recarga) {
+  recargaDeCentro = recarga
+}
+
 export async function cargarInventario () {
+  if (recargaDeCentro) return recargaDeCentro()
   aplicarInventario(await api('/bienes/datos' + consultaVigente))
 }
 
@@ -25,7 +33,10 @@ export function aplicarInventario (inventario) {
       }
       return Object.assign(anterior, registro)
     })
-    db[coleccion].splice(0, db[coleccion].length, ...registros)
+    // SPEC 059: en bloques, sin pasar decenas de miles de argumentos a `splice` (el motor limita el tamaño de la llamada).
+    const destino = db[coleccion]
+    destino.length = 0
+    for (let desde = 0; desde < registros.length; desde += 5000) destino.push(...registros.slice(desde, desde + 5000))
   }
 }
 

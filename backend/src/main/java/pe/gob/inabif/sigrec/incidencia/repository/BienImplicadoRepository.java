@@ -10,5 +10,9 @@ public interface BienImplicadoRepository {
     List<BienImplicado> findByBajaIdOrderById(Long id);
     List<BienImplicado> findByReposicionIdOrderById(Long id);
     List<BienImplicado> findByBienIdOrderById(Long id);
+    // SPEC 058: consultas por lote (máximo 1000 ids por llamada, límite del IN de Oracle).
+    List<BienImplicado> findByIncidenteIdInOrderById(Collection<Long> ids);
+    List<BienImplicado> findByBajaIdInOrderById(Collection<Long> ids);
+    List<BienImplicado> findByReposicionIdInOrderById(Collection<Long> ids);
     BienImplicado save(BienImplicado vinculo);
 }

@@ -2,14 +2,16 @@
 // SPEC 044: Inicio ya no es un grupo; su resumen viene calculado del backend (services/resumenInicio.js).
 // SPEC 052: solo los catálogos y los tipos de bien se guardan en caché por sesión. Los demás grupos se piden
 // cada vez, con la consulta de los filtros de cabecera (`?centro=&anio=&mes=`), para no mostrar datos desactualizados.
+import { reactive, ref } from 'vue'
 import { api } from 'src/services/api'
 import { aplicarCatalogos } from 'src/config/catalogos'
 import { aplicarJerarquia } from 'src/services/jerarquiaRest'
-import { aplicarInventario, recordarConsultaInventario } from 'src/services/inventarioRest'
+import { aplicarInventario, recordarConsultaInventario, registrarRecargaDeCentro } from 'src/services/inventarioRest'
+import { fusionarCentro, olvidarFusiones, vaciarColecciones } from 'src/services/fusionCentro'
 import { aplicarTiposBien } from 'src/services/tiposBienRest'
 import { aplicarColeccion } from 'src/services/coleccionRest'
 import { reiniciarResumenInicio } from 'src/services/resumenInicio'
-import { reiniciarFiltros } from 'src/composables/useFiltrosCabecera'
+import { claveFiltros, consultaGrupo, reiniciarFiltros } from 'src/composables/useFiltrosCabecera'
 import { reiniciarLineaIntervencion } from 'src/composables/useLineaIntervencion'
 
 const COLECCIONES = ['servicios', 'vehiculos', 'itinerarios', 'combustible', 'fotos', 'intervenciones', 'mantenimientos']
@@ -83,7 +85,19 @@ function cargarEnCache (grupo) {
  * Pide los grupos de una pantalla. Los de caché solo si faltan (un fallo no se guarda: se puede reintentar);
  * los demás siempre, con la consulta de `consultaDe(grupo)`, y se aplican juntos cuando han llegado todos.
  */
+// SPEC 058: clave (ruta y filtros) de la pantalla cuyos datos están cargados completos. Cambiar solo la query de
+// navegación (?ambiente=, ?bien=, ?registrar=1…) no pide los datos otra vez; cualquier otra carga la invalida.
+let pantallaCargada = null
+
+
+export const pantallaVigente = (clave) => pantallaCargada === clave
+
+export function marcarPantallaCargada (clave) {
+  pantallaCargada = clave
+}
+
 export async function asegurarDatos (grupos = [], consultaDe = () => '') {
+  pantallaCargada = null
   const aplicaciones = await Promise.all(grupos.map((grupo) => {
     if (!CARGADORES[grupo]) throw new Error(`Grupo de datos desconocido: ${grupo}`)
     return EN_CACHE.has(grupo) ? cargarEnCache(grupo).then(() => null) : CARGADORES[grupo](consultaDe(grupo))
@@ -102,9 +116,106 @@ export function recargarPantalla () {
   return recargaPantalla()
 }
 
+// ---------- SPEC 060: carga por centro (Gestión de centros) ----------
+// La pantalla se monta con la jerarquía y pide el inventario y las colecciones de cada centro al elegirlo o expandirlo; se
+// fusionan en `db` sin tocar los de los demás centros. Un guardado recarga solo el centro activo.
+const GRUPOS_CENTRO = {
+  inventario: '/bienes/datos', mantenimientos: '/mantenimientos', vehiculos: '/vehiculos',
+  servicios: '/servicios', fotos: '/fotos', intervenciones: '/intervenciones'
+}
+export const modoPorCentro = ref(false)
+export const centrosCargados = reactive(new Set())
+// Centros en carga: la pantalla muestra el progreso mientras haya alguno.
+export const cargandoCentro = ref(false)
+let centroActivo = null
+let configCentro = null
+let claveCentros = null
+const enCarga = new Map()
+// Se incrementa al descartar los datos cargados: una respuesta que llega después de un reinicio ya no se aplica.
+let epocaCentros = 0
+
+/** Descarta los datos de los centros cargados (las colecciones quedan vacías) sin salir del modo. */
+export function reiniciarCentrosCargados () {
+  epocaCentros++
+  vaciarColecciones(['bienes', 'inventarioPrevio', 'eventos', ...Object.keys(GRUPOS_CENTRO).slice(1)])
+  centrosCargados.clear()
+  enCarga.clear()
+}
+
+/** Activa la carga por centro: parte de colecciones vacías (sin datos de otra pantalla). */
+export function entrarModoCentro (config) {
+  configCentro = config
+  if (modoPorCentro.value) return
+  reiniciarCentrosCargados()
+  claveCentros = claveFiltros()
+  modoPorCentro.value = true
+  registrarRecargaDeCentro(() => (centroActivo ? cargarCentro(centroActivo, { forzar: true, grupos: ['inventario'] }) : null))
+}
+
+export function salirModoCentro () {
+  if (!modoPorCentro.value) return
+  // Las colecciones quedan parciales: la pantalla no puede darse por cargada al volver.
+  pantallaCargada = null
+  modoPorCentro.value = false
+  centrosCargados.clear()
+  enCarga.clear()
+  cargandoCentro.value = false
+  centroActivo = null
+  claveCentros = null
+  olvidarFusiones()
+  registrarRecargaDeCentro(null)
+}
+
+/** Pide (si no está cargado) el inventario y las colecciones del centro y las fusiona en `db`. */
+export async function cargarCentro (carId, { forzar = false, grupos = Object.keys(GRUPOS_CENTRO) } = {}) {
+  if (!modoPorCentro.value || !carId) return
+  centroActivo = carId
+  // Con otros filtros de cabecera (año) lo cargado deja de valer.
+  if (claveCentros !== claveFiltros()) {
+    claveCentros = claveFiltros()
+    centrosCargados.clear()
+    olvidarFusiones()
+  }
+  if (!forzar && centrosCargados.has(carId)) return
+  const clave = `${carId}|${grupos.join()}|${claveCentros}`
+  if (enCarga.has(clave)) return enCarga.get(clave)
+  const generacionActual = generacion
+  const epocaActual = epocaCentros
+  const promesa = (async () => {
+    cargandoCentro.value = true
+    try {
+      const respuestas = await Promise.all(grupos.map((grupo) => api(GRUPOS_CENTRO[grupo] + consultaGrupo(grupo, configCentro, carId))))
+      // La sesión o los filtros cambiaron durante la carga: la respuesta ya no vale.
+      if (generacionActual !== generacion || epocaActual !== epocaCentros || !modoPorCentro.value || claveCentros !== claveFiltros()) return
+      grupos.forEach((grupo, i) => {
+        if (grupo === 'inventario') Object.entries(respuestas[i]).forEach(([coleccion, filas]) => fusionarCentro(coleccion, carId, filas))
+        else fusionarCentro(grupo, carId, respuestas[i])
+      })
+      centrosCargados.add(carId)
+    } finally {
+      enCarga.delete(clave)
+      cargandoCentro.value = enCarga.size > 0
+    }
+  })()
+  enCarga.set(clave, promesa)
+  return promesa
+}
+
+// Un dato que no se puede ubicar por centro (p. ej. un bien restaurado al volver con «Atrás») exige la carga completa.
+let completaForzada = false
+export const cargaCompletaForzada = () => completaForzada
+export const restablecerCargaCompleta = () => { completaForzada = false }
+export function forzarCargaCompleta () {
+  completaForzada = true
+  salirModoCentro()
+  return recargaPantalla()
+}
+
 /** Olvida lo cargado (cierre de sesión o cambio de usuario). */
 export function reiniciarCargaDatos () {
   generacion++
+  salirModoCentro()
+  pantallaCargada = null
   cache.clear()
   completos.clear()
   recordarConsultaInventario('')

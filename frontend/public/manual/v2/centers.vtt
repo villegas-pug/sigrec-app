@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:05.422
+02 · Gestión de centros
+Gestión de centros reúne las fichas y las operaciones de toda la jerarquía institucional.
+
+00:00:05.422 --> 00:00:13.228
+02 · Gestión de centros
+El árbol se organiza como Centro, Módulo, Ambiente, Bien y Componente; un componente es un bien asociado a otro.
+
+00:00:13.228 --> 00:00:20.429
+02 · Gestión de centros
+Selecciona un módulo para consultar su capacidad, tipo, pisos, área, condición y ubicación.
+
+00:00:20.429 --> 00:00:26.766
+02 · Gestión de centros
+Dentro del módulo, selecciona un ambiente para ver su ficha, infraestructura, bienes e historial.
+
+00:00:26.766 --> 00:00:34.869
+02 · Gestión de centros
+Actualizar ficha del centro edita nombre y dirección, datos del inmueble, construcción, litigios y elementos de infraestructura.
+
+00:00:34.869 --> 00:00:41.699
+02 · Gestión de centros
+El dictado se habilita en una conexión segura; en esta sesión escribimos los datos directamente en los campos.
+
+00:00:41.699 --> 00:00:50.123
+02 · Gestión de centros
+Para registrar un módulo, completa nombre, tipo, capacidad, pisos, área, condición y referencia de ubicación.
+
+00:00:50.123 --> 00:00:58.016
+02 · Gestión de centros
+El ambiente se registra desde su módulo con nombre, bloque, piso, área, puertas, ventanas y último pintado.
+
+00:00:58.016 --> 00:01:07.675
+02 · Gestión de centros
+Registra el bien desde el ambiente: tipo, nombre, cantidad, rótulo, descripción, condición, adquisición, costo y vida útil.
+
+00:01:07.675 --> 00:01:14.703
+02 · Gestión de centros
+Un componente se registra asociado a un bien principal y puede incluir una posición, como cama superior o inferior.
+
+00:01:14.703 --> 00:01:24.016
+02 · Gestión de centros
+Desde la ficha del bien puedes editar sus datos, verificarlo físicamente, informar deterioro, trasladarlo o asociar y separar componentes.
+
+00:01:24.016 --> 00:01:33.280
+02 · Gestión de centros
+Registrar incidente, baja o reposición conserva los bienes afectados y sus antecedentes; las bajas son lógicas, no eliminaciones definitivas.
+
+00:01:33.280 --> 00:01:42.420
+02 · Gestión de centros
+Las pestañas Fotografías y Seguridad y mantenimiento reúnen imágenes, novedades, intervenciones, controles preventivos y mantenimientos.
+
+00:01:42.420 --> 00:01:50.486
+02 · Gestión de centros
+Mostrar inactivos permite consultar antecedentes; reactivar respeta las dependencias entre centro, módulo, ambiente y bien.
+

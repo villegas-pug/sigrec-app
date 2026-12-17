@@ -37,6 +37,19 @@ final class Contexto {
     final List<Hecho> hechos;
     private final Set<String> bajas = new HashSet<>();
     private final Set<String> verificados = new HashSet<>();
+    // SPEC 058: índices por clave para no recorrer todos los hechos y elementos por cada ambiente, módulo o centro.
+    private final Map<String, List<Hecho>> novedadesPorAmbiente = new HashMap<>();
+    private final Map<String, List<ElementoResponse>> elementosPorCar = new HashMap<>();
+    private final Map<String, List<ElementoResponse>> elementosPorModulo = new HashMap<>();
+    private final Map<String, List<ElementoResponse>> elementosPorAmbiente = new HashMap<>();
+    // SPEC 059: se calculan una vez (antes cada llamada reconstruía la lista, y se llamaba una vez por bien).
+    private final List<Hecho> eventosRegistrados;
+    private final Map<String, List<Hecho>> incidentesPorBien = new HashMap<>();
+    private final Map<String, List<ModuloResponse>> modulosPorCar = new HashMap<>();
+    private final Map<String, List<AmbienteResponse>> ambientesPorCar = new HashMap<>();
+    private final Map<String, List<BienResponse>> bienesActivosPorCar = new HashMap<>();
+    // SPEC 060: reposición vigente por bien repuesto (la primera registrada).
+    private final Map<String, Hecho> reposicionPorBien = new HashMap<>();
 
     Contexto(InicioDatosResponse datos, List<String> elementosBase, LocalDate hoy) {
         this.datos = datos;
@@ -56,14 +69,56 @@ final class Contexto {
         carsVigentes = datos.jerarquia().cars().stream().filter(c -> c.anulacion() == null).toList();
         hechos = datos.inventario().eventos().stream().map(Hecho::desde).toList();
         for (var h : hechos) {
+            if (h.novedad()) novedadesPorAmbiente.computeIfAbsent(h.ambienteId(), k -> new ArrayList<>()).add(h);
+        }
+        eventosRegistrados = hechos.stream().filter(h -> !h.novedad() && !h.cargaInicial()).toList();
+        for (var e : eventosRegistrados) {
+            if (!e.vigente() || !e.esIncidencia()) continue;
+            for (var bienId : new java.util.LinkedHashSet<>(e.bienIds())) {
+                if (e.requiereReposicion(bienId)) incidentesPorBien.computeIfAbsent(bienId, k -> new ArrayList<>()).add(e);
+            }
+        }
+        for (var e : eventosRegistrados) {
+            if ("reposicion".equals(e.tipo()) && e.vigente() && e.bienAnteriorId() != null) reposicionPorBien.putIfAbsent(e.bienAnteriorId(), e);
+        }
+        for (var m : datos.jerarquia().modulos()) {
+            if (m.anulacion() == null) modulosPorCar.computeIfAbsent(m.carId(), k -> new ArrayList<>()).add(m);
+        }
+        for (var a : datos.jerarquia().ambientes()) {
+            if (a.anulacion() == null) ambientesPorCar.computeIfAbsent(a.carId(), k -> new ArrayList<>()).add(a);
+        }
+        for (var e : datos.jerarquia().elementos()) {
+            elementosPorCar.computeIfAbsent(e.carId(), k -> new ArrayList<>()).add(e);
+            elementosPorModulo.computeIfAbsent(e.moduloId(), k -> new ArrayList<>()).add(e);
+            elementosPorAmbiente.computeIfAbsent(e.ambienteId(), k -> new ArrayList<>()).add(e);
+        }
+        for (var h : hechos) {
             if (h.novedad() || !h.vigente()) continue;
             if ("baja".equals(h.tipo()) && !h.bienIds().isEmpty()) bajas.add(h.bienIds().get(0));
             if ("verificacion".equals(h.tipo())) verificados.addAll(h.bienIds());
+        }
+        // Bienes activos por centro, solo los de ambientes vigentes (como `ambientesDeCar`).
+        for (var b : datos.inventario().bienes()) {
+            if (!activo(b)) continue;
+            var ambiente = ambientePorId.get(b.ambienteId());
+            if (ambiente != null && ambiente.anulacion() == null) {
+                bienesActivosPorCar.computeIfAbsent(ambiente.carId(), k -> new ArrayList<>()).add(b);
+            }
         }
     }
 
     List<String> idsCarsVigentes() {
         return carsVigentes.stream().map(CentroResponse::id).toList();
+    }
+
+    /** El bien tiene una baja vigente (como {@code situacionDe(bien) === 'baja'} en la SPA, sin mirar su anulación). */
+    boolean enBaja(String bienId) {
+        return bajas.contains(bienId);
+    }
+
+    /** Reposición vigente que repuso al bien, o nulo. */
+    Hecho reposicionDe(String bienId) {
+        return reposicionPorBien.get(bienId);
     }
 
     /** Un bien está activo si no está anulado ni tiene una baja vigente. */
@@ -76,20 +131,36 @@ final class Contexto {
     }
 
     List<ModuloResponse> modulosDeCar(String carId) {
-        return datos.jerarquia().modulos().stream().filter(m -> m.anulacion() == null && Objects.equals(m.carId(), carId)).toList();
+        return modulosPorCar.getOrDefault(carId, List.of());
     }
 
     List<AmbienteResponse> ambientesDeCar(String carId) {
-        return datos.jerarquia().ambientes().stream().filter(a -> a.anulacion() == null && Objects.equals(a.carId(), carId)).toList();
+        return ambientesPorCar.getOrDefault(carId, List.of());
+    }
+
+    /** Bienes activos de los ambientes vigentes de un centro. */
+    List<BienResponse> bienesActivosDeCar(String carId) {
+        return bienesActivosPorCar.getOrDefault(carId, List.of());
     }
 
     /** Eventos que no son novedades ni verificaciones de la carga inicial. */
     List<Hecho> eventosRegistrados() {
-        return hechos.stream().filter(h -> !h.novedad() && !h.cargaInicial()).toList();
+        return eventosRegistrados;
+    }
+
+    /** Incidentes vigentes que reportan necesidad para el bien, en orden de registro (sin filtrar por año). */
+    List<Hecho> incidentesConNecesidad(String bienId) {
+        return incidentesPorBien.getOrDefault(bienId, List.of());
     }
 
     List<Hecho> novedadesDe(String ambienteId) {
-        return hechos.stream().filter(h -> h.novedad() && Objects.equals(h.ambienteId(), ambienteId)).toList();
+        return novedadesPorAmbiente.getOrDefault(ambienteId, List.of());
+    }
+
+    /** Elementos evaluados de un centro, un módulo o un ambiente (arco exclusivo: solo se usa uno de los tres). */
+    List<ElementoResponse> elementosDe(String carId, String moduloId, String ambienteId) {
+        var indice = carId != null ? elementosPorCar : moduloId != null ? elementosPorModulo : elementosPorAmbiente;
+        return indice.getOrDefault(carId != null ? carId : moduloId != null ? moduloId : ambienteId, List.of());
     }
 
     /** Vehículos vigentes cuyo centro existe en la jerarquía (también si el centro está anulado). */

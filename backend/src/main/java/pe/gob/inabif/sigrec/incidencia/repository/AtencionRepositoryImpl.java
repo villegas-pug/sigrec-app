@@ -19,6 +19,11 @@ public class AtencionRepositoryImpl implements AtencionRepository {
     }
 
     @Override
+    public List<Atencion> findByIncidenteIdInOrderById(Collection<Long> ids) {
+        return jpaRepository.findByIncidenteIdInOrderById(ids);
+    }
+
+    @Override
     public Atencion save(Atencion atencion) {
         return jpaRepository.save(atencion);
     }

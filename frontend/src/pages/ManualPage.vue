@@ -53,7 +53,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from 'components/common/PageHeader.vue'
-import { MANUAL_CHAPTERS } from 'src/config/manual'
+import { MANUAL_CHAPTERS, MANUAL_CHAPTER_ALIASES } from 'src/config/manual'
 import { usePerfil } from 'src/composables/usePerfil'
 const route = useRoute()
 const router = useRouter()
@@ -65,9 +65,13 @@ const finished = ref(false)
 const continuous = ref(false)
 const copyStatus = ref('')
 const value = (v) => Array.isArray(v) ? v[0] : v
-const index = computed(() => Math.max(0, MANUAL_CHAPTERS.findIndex(c => c.id === value(route.query.chapter))))
+const chapterId = computed(() => {
+  const requested = value(route.query.chapter)
+  return MANUAL_CHAPTER_ALIASES[requested] ?? requested
+})
+const index = computed(() => Math.max(0, MANUAL_CHAPTERS.findIndex(c => c.id === chapterId.value)))
 const chapter = computed(() => MANUAL_CHAPTERS[index.value])
-const invalidChapter = computed(() => !!route.query.chapter && !MANUAL_CHAPTERS.some(c => c.id === value(route.query.chapter)))
+const invalidChapter = computed(() => !!route.query.chapter && !MANUAL_CHAPTERS.some(c => c.id === chapterId.value))
 const normalize = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const filtered = computed(() => {
   const words = normalize(search.value).trim().split(/\s+/)
