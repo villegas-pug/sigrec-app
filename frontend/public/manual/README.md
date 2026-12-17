@@ -20,7 +20,8 @@ La voz es neural en español latinoamericano (`es-PE-CamilaNeural`), ralentizada
 - `scripts/manual-v2/manual-mock-session-v2.mjs` prepara una sesión Playwright CLI con respuestas de API simuladas; las rutas no simuladas quedan bloqueadas.
 - `scripts/manual-v2/manual-record-v2.mjs [id...]` captura a 1920 × 1080 y sincroniza las acciones con el audio.
 - `scripts/manual-v2/manual-finalize-v2.mjs` ensambla MP4 H.264/AAC, agrega subtítulos WebVTT y revisa resolución, pistas y tamaño.
+- `scripts/manual-v2/manual-consolidate-v2.mjs` crea un MP4 maestro local en `artifacts/manual-usuario/v2/maestro/`, con subtítulos continuos y diez marcadores de capítulo. Conserva las pistas de video y audio, y deja 0,4 s después de cada narración.
 
-Los guiones modifican únicamente los datos en memoria de la sesión simulada; no escriben en la API del entorno. Las grabaciones crudas, audios intermedios, registros y archivos temporales quedan en `frontend/artifacts/manual-usuario/`, excluidos de Git. Los medios finales de `public/manual/v2/` sí se versionan junto a SIGREC.
+Los guiones modifican únicamente los datos en memoria de la sesión simulada; no escriben en la API del entorno. Las grabaciones crudas, audios intermedios, registros, maestros completos y archivos temporales quedan en `frontend/artifacts/manual-usuario/`, excluidos de Git. El maestro v1 se conserva en su ubicación local; el nuevo maestro v2 no reemplaza los videos por pantalla. Los medios finales de `public/manual/v2/` sí se versionan junto a SIGREC.
 
 La revisión no ejecutó builds, servidores ni suites de pruebas. El proceso usó la instancia ya disponible. No se creó un sitio aparte ni se publicó fuera del repositorio; los commits y el push siguen sujetos a autorización independiente.

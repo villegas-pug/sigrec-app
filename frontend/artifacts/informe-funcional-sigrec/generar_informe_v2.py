@@ -29,7 +29,7 @@ from reportlab.platypus import (BaseDocTemplate, Frame, PageTemplate, Paragraph,
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = Path(__file__).resolve().parent
-OUTPUT = ROOT / 'Informe_funcional_SIGREC_2026_v2.pdf'
+OUTPUT = ROOT / 'Informe_funcional_SIGREC_2026.pdf'
 TMP = Path(tempfile.gettempdir()) / 'sigrec_informe_v2'
 TMP.mkdir(parents=True, exist_ok=True)
 
@@ -396,14 +396,12 @@ def placeholder(text):
     story.append(Spacer(1, 9))
 
 
-def fn_header(num, title, purpose, status):
-    col = STATUS[status]
+def fn_header(num, title, purpose, status=None):
     t = Table([[Paragraph(num, styles['FnNum']),
-                [Paragraph(md(title), styles['FnTitle']), Paragraph(md(purpose), styles['FnPurpose'])],
-                Paragraph(status, styles['CellWC'])]], colWidths=[1.9 * cm, 11.7 * cm, 3.8 * cm])
+                [Paragraph(md(title), styles['FnTitle']), Paragraph(md(purpose), styles['FnPurpose'])]]],
+              colWidths=[1.9 * cm, 15.5 * cm])
     t.setStyle(TableStyle([('BACKGROUND', (0, 0), (0, 0), NAVY), ('BACKGROUND', (1, 0), (1, 0), BLUE_BG),
-                           ('BACKGROUND', (2, 0), (2, 0), col), ('VALIGN', (0, 0), (0, 0), 'MIDDLE'),
-                           ('VALIGN', (1, 0), (1, 0), 'MIDDLE'), ('VALIGN', (2, 0), (2, 0), 'MIDDLE'),
+                           ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
                            ('LEFTPADDING', (1, 0), (1, 0), 11), ('TOPPADDING', (0, 0), (-1, -1), 9),
                            ('BOTTOMPADDING', (0, 0), (-1, -1), 9), ('LINEBELOW', (0, 0), (-1, -1), 2.2, RED2)]))
     t.keepWithNext = 1
@@ -567,16 +565,7 @@ lt.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('TOPPADDING', (0, 
                         ('LINEBELOW', (0, 0), (-1, 0), 0.4, colors.white)]))
 story.append(lt)
 story.append(Spacer(1, 8))
-st_rows = [[Paragraph(s, styles['CellWC']), P(d, 'Cell')] for s, d in (
-    ('OBSERVADA', 'Se vio funcionando en la consulta del 17/12/2026.'),
-    ('PARCIAL', 'Se vio la pantalla, pero sin datos disponibles o sin guardar cambios.'),
-    ('SOLO DOCUMENTADA', 'No apareció en el perfil observado; se describe según la documentación del proyecto.'))]
-stt = Table(st_rows, colWidths=[3.6 * cm, W - 3.6 * cm])
-stt.setStyle(TableStyle([('BACKGROUND', (0, 0), (0, 0), GREEN), ('BACKGROUND', (0, 1), (0, 1), AMBER),
-                         ('BACKGROUND', (0, 2), (0, 2), SLATE), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                         ('LINEBELOW', (0, 0), (-1, -2), 1.5, colors.white), ('TOPPADDING', (0, 0), (-1, -1), 5),
-                         ('BOTTOMPADDING', (0, 0), (-1, -1), 5), ('LEFTPADDING', (1, 0), (1, -1), 10)]))
-story.append(stt)
+
 br()
 
 # ---- 1. Resumen ejecutivo
@@ -693,7 +682,7 @@ br()
 h1('5. Desarrollo funcional')
 
 # 5.1 Inicio
-fn_header('5.1', 'Inicio y situación por centro', 'Vista de conjunto de centros, bienes, necesidades, controles y movilidad.', 'OBSERVADA')
+fn_header('5.1', 'Inicio y situación por centro', 'Vista de conjunto de centros, bienes, necesidades, controles y movilidad.')
 put(callout('benefit', 'Beneficio', 'Permite identificar asuntos que requieren revisión y acceder a su contexto.'), gap=5)
 story += bullets(['Cuando la pantalla ofrece un enlace, se pasa del indicador al detalle que lo sustenta.',
                   '«Atención requerida» agrupa avisos por momento y admite filtros.',
@@ -713,7 +702,7 @@ put(callout('warn', 'Cómo interpretarlo',
             'Un cero no equivale a «sin riesgo», y la ausencia de avisos no sustituye la revisión de información aún no registrada.'), gap=4)
 
 # 5.2 Gestión de centros
-fn_header('5.2', 'Gestión de centros: explorador y fichas', 'Explorador de toda la jerarquía, con ficha y acciones en cada nivel.', 'OBSERVADA')
+fn_header('5.2', 'Gestión de centros: explorador y fichas', 'Explorador de toda la jerarquía, con ficha y acciones en cada nivel.')
 put(callout('benefit', 'Beneficio', 'Reúne ubicación y antecedentes para localizar recursos con mayor claridad.'), gap=5)
 story += bullets(['El panel izquierdo despliega centros, módulos, ambientes y bienes; el derecho muestra la ficha del elemento elegido.',
                   'El filtro de situación permite consultar bienes **activos y dados de baja**.',
@@ -794,7 +783,7 @@ story += bullets(['Las fichas agrupan información de infraestructura y controle
 put(callout('warn', 'Registro no es actuación', 'Que el mantenimiento o la fumigación figuren en la interfaz no acredita que se haya realizado una actuación física.'), gap=4)
 
 # 5.3 Incidencias
-fn_header('5.3', 'Incidencias, bajas y reposiciones', 'Consulta de los hechos de todos los centros, con su recurso afectado.', 'OBSERVADA')
+fn_header('5.3', 'Incidencias, bajas y reposiciones', 'Consulta de los hechos de todos los centros, con su recurso afectado.')
 put(callout('benefit', 'Beneficio', 'Facilita seguir los hechos y los recursos afectados.'), gap=5)
 story += bullets(['Filtra por recurso, ambiente, tipo de hecho, necesidad y situación.',
                   'Desde la lista se abre el detalle: ubicación, recursos afectados y antecedentes.'])
@@ -812,7 +801,7 @@ put(callout('warn', 'Tres decisiones distintas',
             'No todo incidente implica una baja ni una reposición. Los registros de prueba visibles (por ejemplo, «baja de prueba») **no son hechos operativos reales**.'), gap=4)
 
 # 5.4 Necesidades
-fn_header('5.4', 'Necesidades y presupuesto', 'Consulta de necesidades de bienes e infraestructura, con precios de referencia.', 'SOLO DOCUMENTADA')
+fn_header('5.4', 'Necesidades y presupuesto', 'Consulta de necesidades de bienes e infraestructura, con precios de referencia.')
 put(callout('benefit', 'Beneficio', 'Ayuda a preparar información para la planificación.'), gap=5)
 story += bullets(['Clasifica y valora las necesidades y da acceso a un catálogo de precios de referencia.',
                   'Permite reconocer qué casos requieren mayor evaluación.',
@@ -821,7 +810,7 @@ put(callout('warn', 'Sin precio no es gratuito', 'Cuando falta el precio de refe
 placeholder('**Captura no disponible.** Esta pantalla no figuró en el menú del perfil consultado. La descripción se basa en la matriz funcional del proyecto y en una validación histórica con un perfil simulado.')
 
 # 5.5 Inventario
-fn_header('5.5', 'Inventario para planificación', 'Consulta de bienes por ámbito, tipo, condición y situación.', 'SOLO DOCUMENTADA')
+fn_header('5.5', 'Inventario para planificación', 'Consulta de bienes por ámbito, tipo, condición y situación.')
 put(callout('benefit', 'Beneficio', 'Facilita consultar y revisar el estado de los bienes.'), gap=5)
 story += bullets(['Permite revisar fichas y apoyar recorridos de verificación física.',
                   'Las vistas de equipos y de bienes en mal estado ayudan a identificar grupos que necesitan atención.',
@@ -831,7 +820,7 @@ put(callout('warn', 'Funcionamiento no comprobado',
 placeholder('**Captura no disponible.** Se necesita un perfil autorizado para obtener una captura actual de Inventario.')
 
 # 5.6 Servicios
-fn_header('5.6', 'Servicios básicos y pagos', 'Períodos y estados de pago de los servicios de cada centro.', 'PARCIAL')
+fn_header('5.6', 'Servicios básicos y pagos', 'Períodos y estados de pago de los servicios de cada centro.')
 put(callout('benefit', 'Beneficio', 'Reúne los periodos y estados comunicados por centro.'), gap=5)
 story += bullets(['Agrupa los servicios por centro con estados: pagado, pendiente, sin información y por venir.',
                   'La ficha puede reunir proveedor, datos de suministro, contrato, periodicidad y observaciones.'])
@@ -845,7 +834,7 @@ put(callout('warn', 'Interpretación',
              'Informar una interrupción o su restablecimiento registra el estado comunicado.']), gap=4)
 
 # 5.7 Vehículos
-fn_header('5.7', 'Vehículos', 'Parque registrado por centro, su estado operativo y su mantenimiento.', 'PARCIAL')
+fn_header('5.7', 'Vehículos', 'Parque registrado por centro, su estado operativo y su mantenimiento.')
 put(callout('benefit', 'Beneficio', 'Concentra datos del parque vehicular y su atención.'), gap=5)
 story += bullets(['Muestra estado operativo, combustible, chofer relacionado, mantenimiento y rendimiento de referencia.',
                   'Un resumen distingue vehículos operativos de los que requieren atención.'])
@@ -864,7 +853,7 @@ put(callout('warn', 'Qué significan los ceros',
             'Cero vehículos vigentes describe el entorno observado, **no la existencia física del parque institucional**. Abrir el formulario no crea un vehículo (se canceló sin guardar). El rendimiento es una referencia.'), gap=4)
 
 # 5.8 Itinerarios
-fn_header('5.8', 'Itinerarios', 'Recorridos de vehículos: lo planificado frente a lo ejecutado.', 'PARCIAL')
+fn_header('5.8', 'Itinerarios', 'Recorridos de vehículos: lo planificado frente a lo ejecutado.')
 put(callout('benefit', 'Beneficio', 'Relaciona la planificación de recorridos con su ejecución.'), gap=5)
 story += bullets(['Selección de vehículo, destino, fecha, puntos en mapa y distancia, con opciones manuales según disponibilidad.',
                   'Permite vincular el recorrido con la información de combustible.'])
@@ -877,7 +866,7 @@ put(callout('warn', 'Sin demostración actual',
             'Al no haber vehículos no se dispone de una demostración actual del mapa ni de un recorrido completado. Una validación histórica del prototipo informó un recorrido de ejemplo; **ese antecedente no prueba la operación actual**.'), gap=6)
 
 # 5.9 Combustible
-fn_header('5.9', 'Combustible', 'Cargas y consumos por vehículo, relacionados con los itinerarios.', 'PARCIAL')
+fn_header('5.9', 'Combustible', 'Cargas y consumos por vehículo, relacionados con los itinerarios.')
 put(callout('benefit', 'Beneficio', 'Ayuda a relacionar movimientos de combustible y recorridos.'), gap=5)
 story += bullets(['Una **carga** y un **consumo** son hechos diferentes.',
                   'Comparar con el rendimiento de referencia requiere datos suficientes y no es una medición oficial por sí sola.'])
@@ -890,7 +879,7 @@ put(callout('warn', 'Campos descritos según la documentación',
             'No se pudo abrir el registro porque no había vehículos; los campos y acciones proceden de la documentación funcional, no de un registro completado en esta revisión.'), gap=4)
 
 # 5.10 Manual
-fn_header('5.10', 'Manual de usuario', 'Ayuda en video integrada en la propia aplicación.', 'OBSERVADA')
+fn_header('5.10', 'Manual de usuario', 'Ayuda en video integrada en la propia aplicación.')
 put(callout('benefit', 'Beneficio', 'Ofrece orientación desde la propia aplicación, sin abandonar el contexto de trabajo.'), gap=5)
 figure('09-manual.jpg', [(312, 217, 647, 850), (320, 272, 624, 312), (671, 285, 1058, 503), (671, 519, 1058, 552),
                          (686, 570, 970, 640)],
@@ -1056,20 +1045,20 @@ put(cards([
 ], colors_=[GREEN, GREEN, GREEN]), gap=4)
 put(callout('benefit', 'Decidir con mejor base',
             'La valoración de necesidades y los controles de servicios pueden respaldar la preparación de decisiones, siempre que los datos estén completos y actualizados. **Expresan la utilidad esperada de las funciones**, no resultados medidos.'), gap=8)
-h2('Estado de cada función')
-G, A, S = ('OBSERVADA', GREEN), ('PARCIAL', AMBER), ('SOLO DOCUMENTADA', SLATE)
-put(status_table(['Función', 'Estado', 'Qué se pudo comprobar'], [
-    ['5.1 Inicio', G, 'Indicadores y resumen por centro visibles.'],
-    ['5.2 Gestión de centros', G, 'Explorador, fichas y formularios abiertos sin guardar.'],
-    ['5.3 Incidencias', G, 'Consulta con datos de prueba del entorno de desarrollo.'],
-    ['5.4 Necesidades', S, 'No apareció en el menú del perfil observado.'],
-    ['5.5 Inventario', S, 'No apareció en el menú del perfil observado.'],
-    ['5.6 Servicios', A, 'Pantalla vista sin centro seleccionado.'],
-    ['5.7 Vehículos', A, 'Sin vehículos vigentes; formulario abierto y cancelado.'],
-    ['5.8 Itinerarios', A, 'Registro deshabilitado: sin vehículos.'],
-    ['5.9 Combustible', A, 'Registro no accesible: sin vehículos.'],
-    ['5.10 Manual', G, '14 capítulos de la versión anterior.']],
-    [4.2 * cm, 3.6 * cm, 9.6 * cm]), gap=6)
+h2('Pantallas entregadas')
+put(table(['Función', 'Qué permite hacer', 'Sección'], [
+    ['Inicio', 'Ver indicadores y la situación por centro para decidir dónde mirar primero.', '5.1'],
+    ['Gestión de centros', 'Recorrer centro, módulo, ambiente y bien; consultar fichas y registrar acciones.', '5.2'],
+    ['Incidencias, bajas y reposiciones', 'Consultar los hechos de todos los centros y su recurso afectado.', '5.3'],
+    ['Necesidades y presupuesto', 'Reunir necesidades de bienes e infraestructura con precios de referencia.', '5.4'],
+    ['Inventario para planificación', 'Consultar bienes por ámbito, tipo, condición y situación.', '5.5'],
+    ['Servicios básicos y pagos', 'Seguir los periodos y estados de pago de los servicios de cada centro.', '5.6'],
+    ['Vehículos', 'Conocer el parque vehicular por centro y su atención.', '5.7'],
+    ['Itinerarios', 'Preparar recorridos y relacionarlos con su ejecución.', '5.8'],
+    ['Combustible', 'Relacionar cargas y consumos con los recorridos.', '5.9'],
+    ['Manual de usuario', 'Consultar ayuda en video dentro de la aplicación.', '5.10']],
+    [4.9 * cm, 10.5 * cm, 2.0 * cm], first_bold=True), gap=4)
+put(P('Las limitaciones de cada pantalla en la revisión del 17/12/2026 se indican en su sección y se detallan en el Anexo A.', 'Small'), gap=2)
 br()
 
 # ---- Anexo A
@@ -1122,9 +1111,8 @@ put(callout('how', 'Para acreditar la migración completa',
 h2('A.5 Fuentes consultadas y límites')
 story += bullets(['Aplicación SIGREC en la intranet, observada el 17/12/2026; historial del proyecto disponible; matriz de cobertura funcional del manual; especificaciones del prototipo, integración y optimización; índice de reuniones y cuestionario funcional; informe histórico de validación del 11/11/2026 y matriz histórica del 16/12/2026.',
                   'Fuentes adicionales para la incorporación desde SIGA: guiones institucionales 003 de centros, 004 de módulos y ambientes, 005 de tipos de bien y 006 de bienes (sigeif_ssi_inabif_plsql/plsql_scripts/sigrec/dml). Su lectura describe reglas y controles previstos; no certifica su ejecución.'])
-put(callout('warn', 'Límites de la revisión',
-            'No se accedió a SIGA ni a una bitácora de migración y no se efectuaron consultas directas a Oracle. Las capturas muestran la sesión y el entorno de desarrollo disponibles al momento de la observación.'), gap=4)
-story.append(Spacer(1, 14))
+story += bullets(['**Límites de la revisión:** no se accedió a SIGA ni a una bitácora de migración y no se efectuaron consultas directas a Oracle. Las capturas muestran la sesión y el entorno de desarrollo disponibles al momento de la observación.'])
+br()
 
 # ---- Anexo B Glosario
 h1('Anexo B. Glosario')
